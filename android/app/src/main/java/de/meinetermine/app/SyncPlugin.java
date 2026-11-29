@@ -15,17 +15,11 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
-import java.net.ServerSocket;
-import java.net.Socket;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -37,14 +31,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @CapacitorPlugin(name = "Sync")
 public class SyncPlugin extends Plugin {
 
-    private static final String SERVICE_TYPE = "_jasminkal._tcp.";
+    static final String SERVICE_TYPE = "_jasminkal._tcp.";
 
-    private static volatile String sharedJson = "[]";
-    private static volatile String hostToken = null;
-    private static ServerSocket server;
-    private static Thread serverThread;
-    private static NsdManager.RegistrationListener regListener;
-    private static String serviceName;
 
     // ---------------- QR-Code scannen (Google-Scanner, keine Kamera-Berechtigung nötig) ----------------
     @PluginMethod
@@ -63,101 +51,37 @@ public class SyncPlugin extends Plugin {
             .addOnFailureListener(e -> call.reject("Scanner konnte nicht starten: " + e.getMessage()));
     }
 
-    // ---------------- Teilen: Server starten ----------------
+    // ---------------- Teilen: Hintergrunddienst steuern ----------------
     @PluginMethod
     public void startHost(PluginCall call) {
         String token = call.getString("token");
         String id = call.getString("id", "x");
         String json = call.getString("json", "[]");
         if (token == null) { call.reject("Kein Schlüssel"); return; }
-        hostToken = token;
-        sharedJson = json;
+        SyncService.saveConfig(getContext(), true, id, token, json);
         try {
-            if (server == null || server.isClosed()) {
-                server = new ServerSocket(0);
-                serverThread = new Thread(SyncPlugin::serve, "jk-sync-server");
-                serverThread.setDaemon(true);
-                serverThread.start();
-            }
-            registerService(getContext(), "JasminKalender-" + id, server.getLocalPort());
-            JSObject ret = new JSObject();
-            ret.put("port", server.getLocalPort());
-            ret.put("ip", wifiIp(getContext()));
-            call.resolve(ret);
+            SyncService.start(getContext());
         } catch (Exception e) {
             call.reject("Teilen konnte nicht gestartet werden: " + e.getMessage());
+            return;
         }
+        JSObject ret = new JSObject();
+        ret.put("port", SyncService.PORT);
+        ret.put("ip", wifiIp(getContext()));
+        call.resolve(ret);
     }
 
     @PluginMethod
     public void setData(PluginCall call) {
-        sharedJson = call.getString("json", "[]");
+        SyncService.saveJson(getContext(), call.getString("json", "[]"));
         call.resolve();
     }
 
     @PluginMethod
     public void stopHost(PluginCall call) {
-        stopAll(getContext());
+        SyncService.saveConfig(getContext(), false, null, null, "[]");
+        SyncService.stop(getContext());
         call.resolve();
-    }
-
-    private static void stopAll(Context ctx) {
-        try { if (server != null) server.close(); } catch (Exception ignored) {}
-        server = null;
-        if (regListener != null) {
-            try { ((NsdManager) ctx.getSystemService(Context.NSD_SERVICE)).unregisterService(regListener); } catch (Exception ignored) {}
-            regListener = null;
-        }
-    }
-
-    private static void registerService(Context ctx, String name, int port) {
-        NsdManager nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
-        if (regListener != null) {
-            try { nsd.unregisterService(regListener); } catch (Exception ignored) {}
-        }
-        NsdServiceInfo info = new NsdServiceInfo();
-        info.setServiceName(name);
-        info.setServiceType(SERVICE_TYPE);
-        info.setPort(port);
-        serviceName = name;
-        regListener = new NsdManager.RegistrationListener() {
-            public void onServiceRegistered(NsdServiceInfo s) { serviceName = s.getServiceName(); }
-            public void onRegistrationFailed(NsdServiceInfo s, int e) {}
-            public void onServiceUnregistered(NsdServiceInfo s) {}
-            public void onUnregistrationFailed(NsdServiceInfo s, int e) {}
-        };
-        nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, regListener);
-    }
-
-    private static void serve() {
-        ServerSocket s = server;
-        while (s != null && !s.isClosed()) {
-            try (Socket c = s.accept()) {
-                c.setSoTimeout(5000);
-                BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
-                String requestLine = in.readLine();
-                String token = null;
-                String line;
-                while ((line = in.readLine()) != null && !line.isEmpty()) {
-                    int i = line.indexOf(':');
-                    if (i > 0 && line.substring(0, i).trim().equalsIgnoreCase("X-Token")) token = line.substring(i + 1).trim();
-                }
-                int code;
-                String body;
-                if (requestLine == null || !requestLine.startsWith("GET /termine")) { code = 404; body = "{}"; }
-                else if (hostToken == null || !hostToken.equals(token)) { code = 403; body = "{}"; }
-                else { code = 200; body = sharedJson; }
-                byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-                OutputStream out = c.getOutputStream();
-                out.write(("HTTP/1.1 " + code + " OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: "
-                    + bytes.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-                out.write(bytes);
-                out.flush();
-            } catch (Exception ignored) {
-                // nächste Verbindung
-            }
-            s = server;
-        }
     }
 
     // ---------------- Koppeln: Termine vom Partner-Handy holen ----------------
@@ -168,20 +92,22 @@ public class SyncPlugin extends Plugin {
         final String lastIp = call.getString("ip");
         final Integer lastPort = call.getInt("port");
         new Thread(() -> {
-            // 1) Schnell: zuletzt bekannte Adresse
-            if (lastIp != null && lastPort != null) {
-                String json = get(lastIp, lastPort, token);
-                if (json != null) { resolveFetch(call, json, lastIp, lastPort); return; }
+            // 1) Schnell: zuletzt bekannte Adresse (fester Port)
+            if (lastIp != null) {
+                int port = SyncService.PORT;
+                String json = get(lastIp, port, token);
+                if (json == null && lastPort != null && lastPort != port) { port = lastPort; json = get(lastIp, port, token); }
+                if (json != null) { resolveFetch(call, json, lastIp, port); return; }
             }
             // 2) Im WLAN suchen
             NsdServiceInfo found = discover(getContext(), "JasminKalender-" + id, 8000);
             if (found == null || found.getHost() == null) {
-                call.reject("Nicht gefunden – sind beide Handys im gleichen WLAN und ist die App beim Partner geöffnet?", "NOT_FOUND");
+                call.reject("Partner-Handy im WLAN nicht gefunden. Sind beide im gleichen WLAN? Ist beim Partner „Teilen“ an?", "NOT_FOUND");
                 return;
             }
             String ip = found.getHost().getHostAddress();
             String json = get(ip, found.getPort(), token);
-            if (json == null) { call.reject("Verbindung abgelehnt – bitte neu koppeln.", "DENIED"); return; }
+            if (json == null) { call.reject("Gefunden, aber Zugriff abgelehnt – bitte neu koppeln (QR-Code neu scannen).", "DENIED"); return; }
             resolveFetch(call, json, ip, found.getPort());
         }).start();
     }
@@ -258,7 +184,7 @@ public class SyncPlugin extends Plugin {
         return result[0];
     }
 
-    private static String wifiIp(Context ctx) {
+    static String wifiIp(Context ctx) {
         try {
             WifiManager wifi = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             int ip = wifi.getConnectionInfo().getIpAddress();

@@ -19,9 +19,13 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(TextReaderPlugin.class);
         registerPlugin(SyncPlugin.class);
+        registerPlugin(StorePlugin.class);
         super.onCreate(savedInstanceState);
         createReminderChannel();
         createHintChannel();
+        if (SyncService.isOn(this)) {
+            try { SyncService.start(this); } catch (Exception ignored) {}
+        }
     }
 
     /** Kanal für ganztägige Termine: normaler Hinweis-Ton mit Popup. */
