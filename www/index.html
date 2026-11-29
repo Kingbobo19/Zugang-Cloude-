@@ -68,6 +68,7 @@
   .d { position: relative; aspect-ratio: 1; border: 0; background: transparent; border-radius: 50%; font: inherit; font-size: 16px; color: var(--text); cursor: pointer; padding: 0; }
   .d.other { color: #d7c0cb; }
   .d.today { color: var(--pink-dark); font-weight: 800; box-shadow: inset 0 0 0 2px var(--pink); }
+  .d.hol { color: #047857; font-weight: 800; background: #ecfdf5; }
   .d.sel { background: var(--pink); color: #fff; font-weight: 800; box-shadow: none; }
   .d .dots { position: absolute; left: 0; right: 0; bottom: 10%; display: flex; justify-content: center; gap: 3px; }
   .d .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--pink); }
@@ -76,6 +77,11 @@
   .legend { display: flex; gap: 14px; justify-content: center; font-size: 13px; color: var(--muted); margin-top: 8px; }
   .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pink); margin-right: 5px; }
   .legend i.p { background: var(--violet); }
+  .legend i.h { background: #10b981; }
+  .appt.holiday { background: #ecfdf5; box-shadow: none; cursor: default; }
+  .appt.holiday .time { color: #047857; border-right-color: #a7f3d0; font-size: 22px; }
+  .appt.holiday.info { background: #f8fafc; }
+  .appt.holiday.info .time { color: #64748b; border-right-color: #e2e8f0; }
 
   /* ---------- Buttons ---------- */
   .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
@@ -211,7 +217,7 @@
         <button class="nav" id="nextMonth" aria-label="Nächster Monat">›</button>
       </div>
       <div class="grid" id="calGrid"></div>
-      <div class="legend" id="legend" hidden><span><i></i>Meine</span><span><i class="p"></i><span id="legendPartner">Partner</span></span></div>
+      <div class="legend" id="legend"><span><i></i>Termine</span><span id="legendP" hidden><i class="p"></i><span id="legendPartner">Partner</span></span><span><i class="h"></i>Feiertag</span></div>
     </div>
 
     <button class="btn" id="newBtn">＋ Neuer Termin</button>
@@ -335,6 +341,20 @@
     </div>
 
     <div class="card">
+      <h3>🎉 Feiertage</h3>
+      <p>Gesetzliche Feiertage werden automatisch im Kalender angezeigt.</p>
+      <label for="landSelect">Bundesland</label>
+      <select id="landSelect"><option value="">Nur bundesweite Feiertage</option><option value="BW">Baden-Württemberg</option><option value="BY">Bayern</option><option value="BE">Berlin</option><option value="BB">Brandenburg</option><option value="HB">Bremen</option><option value="HH">Hamburg</option><option value="HE">Hessen</option><option value="MV">Mecklenburg-Vorpommern</option><option value="NI">Niedersachsen</option><option value="NW">Nordrhein-Westfalen</option><option value="RP">Rheinland-Pfalz</option><option value="SL">Saarland</option><option value="SN">Sachsen</option><option value="ST">Sachsen-Anhalt</option><option value="SH">Schleswig-Holstein</option><option value="TH">Thüringen</option></select>
+    </div>
+
+    <div class="card" id="backupCard">
+      <h3>💾 Sicherung</h3>
+      <p>Deine Termine werden automatisch auf dem Handy gesichert – auch im Ordner <b>Download/JasminKalender</b>. Nach einem Update bleibt alles erhalten; nach einer Neuinstallation werden sie wiederhergestellt.</p>
+      <p id="backupState" class="badge"></p>
+      <button class="btn ghost" id="restoreBtn">Aus Sicherungsdatei wiederherstellen</button>
+    </div>
+
+    <div class="card">
       <h3>💞 Kalender koppeln</h3>
       <p>Verbinde zwei Handys, damit dein Partner deine Termine sieht. Abgleich automatisch, wenn beide im <b>gleichen WLAN</b> sind – ohne Internet, ohne Kosten.</p>
       <div id="pairWeb" class="warnbox" hidden>Die Kopplung geht nur in der Android-App.</div>
@@ -383,6 +403,8 @@
     <h2>Willkommen! 🌸</h2>
     <p>Dein eigener Kalender – Termine einfach eintragen und rechtzeitig erinnert werden.</p>
     <input id="introName" placeholder="Wie heißt du?" value="Jasmin" autocomplete="given-name">
+    <select id="introLand" style="margin-top:10px;background:#fff"><option value="">Bundesland (für Feiertage)</option><option value="BW">Baden-Württemberg</option><option value="BY">Bayern</option><option value="BE">Berlin</option><option value="BB">Brandenburg</option><option value="HB">Bremen</option><option value="HH">Hamburg</option><option value="HE">Hessen</option><option value="MV">Mecklenburg-Vorpommern</option><option value="NI">Niedersachsen</option><option value="NW">Nordrhein-Westfalen</option><option value="RP">Rheinland-Pfalz</option><option value="SL">Saarland</option><option value="SN">Sachsen</option><option value="ST">Sachsen-Anhalt</option><option value="SH">Schleswig-Holstein</option><option value="TH">Thüringen</option></select>
+    <button class="link" id="introRestore" hidden>Ich hatte die App schon → Sicherung laden</button>
   </div>
   <div class="slide" data-slide="1" hidden>
     <div class="big">💗</div>
@@ -422,6 +444,7 @@
   const KEY_NAME = 'jasmin.name';
   const KEY_HOST = 'jasmin.host';       // {id, token, on}
   const KEY_PARTNER = 'jasmin.partner'; // {id, token, name, ip, port, termine, lastSync}
+  const KEY_LAND = 'jasmin.land';       // Bundesland für Feiertage
   const CHANNEL = 'erinnerung_wecker';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -437,11 +460,40 @@
   const LN = plugin('LocalNotifications');
   const AppP = plugin('App');
   const Sync = plugin('Sync');
+  const Store = plugin('Store');
+  const PERSIST_KEYS = [KEY, KEY_NAME, KEY_HOST, KEY_PARTNER, KEY_LAND, KEY_INTRO];
 
   // ---------- Speicher (nur auf diesem Handy) ----------
   const mem = {};
   function getJSON(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : (k in mem ? mem[k] : def); } catch (e) { return k in mem ? mem[k] : def; } }
-  function setJSON(k, v) { mem[k] = v; try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function setJSON(k, v, noPersist) {
+    mem[k] = v;
+    try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+    if (!noPersist && PERSIST_KEYS.includes(k)) schedulePersist();
+  }
+  // Alles zusätzlich im Handy sichern (App-Speicher + Datei in Download/JasminKalender)
+  let persistT = null;
+  let lastBackup = null;
+  function snapshot() {
+    const data = {};
+    PERSIST_KEYS.forEach((k) => { data[k] = getJSON(k, null); });
+    return { app: 'jasminkalender', v: 1, savedAt: Date.now(), data };
+  }
+  function schedulePersist() {
+    if (!Store) return;
+    clearTimeout(persistT);
+    persistT = setTimeout(() => {
+      Store.set({ state: JSON.stringify(snapshot()), file: true })
+        .then((r) => { lastBackup = { at: Date.now(), file: !!(r && r.file) }; })
+        .catch(() => {});
+    }, 400);
+  }
+  function applySnapshot(obj) {
+    if (!obj || obj.app !== 'jasminkalender' || !obj.data) return false;
+    PERSIST_KEYS.forEach((k) => { if (k in obj.data) setJSON(k, obj.data[k], true); });
+    schedulePersist();
+    return true;
+  }
   const load = () => getJSON(KEY, []);
   function save(list) { setJSON(KEY, list); pushShare(); }
   const userName = () => getJSON(KEY_NAME, '') || 'Jasmin';
@@ -557,7 +609,7 @@
       return p.display === 'granted';
     } catch (e) { return false; }
   }
-  async function scheduleReminders(appts) {
+  async function scheduleReminders(appts, resched) {
     if (!LN) return;
     appts = appts.filter((a) => a.reminder);
     if (!appts.length) return;
@@ -584,6 +636,7 @@
         return;
       }
       if (a.start <= now) return;
+      if (resched && at < now) return; // schon erinnert
       if (at < now + 5000) at = now + 5000;
       list.push({
         id: a.nid,
@@ -599,6 +652,11 @@
       try { await LN.schedule({ notifications: list }); }
       catch (e) { toast('⚠️ Erinnerung konnte nicht gestellt werden: ' + (e.message || e), 6000); }
     }
+  }
+  async function rescheduleAll() {
+    if (!LN) return;
+    try { if ((await LN.checkPermissions()).display !== 'granted') return; } catch (e) { return; }
+    await scheduleReminders(load().filter((a) => a.reminder && apptEnd(a) > Date.now()), true);
   }
   function cancelReminder(a) {
     if (LN && a.nid) LN.cancel({ notifications: [{ id: a.nid }] }).catch(() => {});
@@ -644,6 +702,54 @@
     addToCalendar(appts);
   }
 
+  // ---------- Feiertage (werden auf dem Handy berechnet) ----------
+  const LANDS = { BW: 'Baden-Württemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' };
+  function easter(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(y, month - 1, day);
+  }
+  const holidayCache = {};
+  function holidaysFor(y) {
+    const land = getJSON(KEY_LAND, '') || '';
+    const key = y + land;
+    if (holidayCache[key]) return holidayCache[key];
+    const E = easter(y);
+    const off = (n) => { const d = new Date(E); d.setDate(d.getDate() + n); return d; };
+    const fix = (m, d) => new Date(y, m - 1, d);
+    const bbt = new Date(y, 10, 22); while (bbt.getDay() !== 3) bbt.setDate(bbt.getDate() - 1);
+    const list = [
+      [fix(1, 1), 'Neujahr'], [off(-2), 'Karfreitag'], [off(1), 'Ostermontag'], [fix(5, 1), 'Tag der Arbeit'],
+      [off(39), 'Christi Himmelfahrt'], [off(50), 'Pfingstmontag'], [fix(10, 3), 'Tag der Deutschen Einheit'],
+      [fix(12, 25), '1. Weihnachtstag'], [fix(12, 26), '2. Weihnachtstag'],
+      [fix(1, 6), 'Heilige Drei Könige', ['BW', 'BY', 'ST']],
+      [fix(3, 8), 'Internationaler Frauentag', ['BE', 'MV']],
+      [E, 'Ostersonntag', ['BB']], [off(49), 'Pfingstsonntag', ['BB']],
+      [off(60), 'Fronleichnam', ['BW', 'BY', 'HE', 'NW', 'RP', 'SL']],
+      [fix(8, 15), 'Mariä Himmelfahrt', ['SL', 'BY']],
+      [fix(9, 20), 'Weltkindertag', ['TH']],
+      [fix(10, 31), 'Reformationstag', ['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH']],
+      [fix(11, 1), 'Allerheiligen', ['BW', 'BY', 'NW', 'RP', 'SL']],
+      [bbt, 'Buß- und Bettag', ['SN']],
+      [fix(12, 24), 'Heiligabend', null, true], [fix(12, 31), 'Silvester', null, true]
+    ];
+    const map = {};
+    list.forEach(([d, name, lands, info]) => {
+      if (lands && !lands.includes(land)) return;
+      map[isoDate(d)] = { name, info: !!info, regional: !!lands };
+    });
+    holidayCache[key] = map;
+    return map;
+  }
+  function holidayOn(iso) { return holidaysFor(Number(iso.slice(0, 4)))[iso] || null; }
+  function setLand(v) {
+    setJSON(KEY_LAND, v || '');
+    Object.keys(holidayCache).forEach((k) => delete holidayCache[k]);
+    renderAll();
+  }
+
   // ---------- Partner-Termine ----------
   const partner = () => getJSON(KEY_PARTNER, null);
   const partnerAppts = () => { const p = partner(); return p && Array.isArray(p.termine) ? p.termine : []; };
@@ -665,7 +771,7 @@
     const own = new Set(load().map((a) => isoDate(new Date(a.start))));
     const part = new Set(partnerAppts().map((a) => isoDate(new Date(a.start))));
     const p = partner();
-    $('#legend').hidden = !p;
+    $('#legendP').hidden = !p;
     if (p) $('#legendPartner').textContent = p.name || 'Partner';
     const first = new Date(viewMonth);
     const offset = (first.getDay() + 6) % 7;
@@ -676,9 +782,10 @@
       if (i % 7 === 0 && i >= 28 && d.getMonth() !== viewMonth.getMonth()) break;
       const iso = isoDate(d);
       const b = document.createElement('button');
-      b.className = 'd' + (d.getMonth() !== viewMonth.getMonth() ? ' other' : '') + (iso === todayIso ? ' today' : '') + (iso === selectedDay ? ' sel' : '');
+      const hol = holidayOn(iso);
+      b.className = 'd' + (d.getMonth() !== viewMonth.getMonth() ? ' other' : '') + (hol && !hol.info ? ' hol' : '') + (iso === todayIso ? ' today' : '') + (iso === selectedDay ? ' sel' : '');
       b.textContent = d.getDate();
-      b.setAttribute('aria-label', dayFmt.format(d));
+      b.setAttribute('aria-label', dayFmt.format(d) + (hol ? ', ' + hol.name : ''));
       if (own.has(iso) || part.has(iso)) {
         const dots = document.createElement('span');
         dots.className = 'dots';
@@ -715,6 +822,16 @@
     if (keep.length !== own.length) { save(keep); own = keep; }
     const p = partner();
     const all = own.map((a) => Object.assign({ mine: true }, a)).concat(partnerAppts().map((a) => Object.assign({ mine: false }, a)));
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 31; i++) {
+      const d = new Date(t0); d.setDate(t0.getDate() + i);
+      const h = holidayOn(isoDate(d));
+      if (h) all.push({ holiday: true, info: h.info, title: h.name, start: d.getTime(), allDay: true, regional: h.regional });
+    }
+    if (selectedDay && !all.some((a) => a.holiday && isoDate(new Date(a.start)) === selectedDay)) {
+      const h = holidayOn(selectedDay);
+      if (h) { const [yy, mm, dd] = selectedDay.split('-').map(Number); all.push({ holiday: true, info: h.info, title: h.name, start: new Date(yy, mm - 1, dd).getTime(), allDay: true, regional: h.regional }); }
+    }
     let list;
     if (selectedDay) {
       list = all.filter((a) => isoDate(new Date(a.start)) === selectedDay);
@@ -725,9 +842,9 @@
       $('#listTitle').textContent = 'Nächste Termine';
     }
     $('#showAll').hidden = !selectedDay;
-    list.sort((a, b) => a.start - b.start);
+    list.sort((a, b) => a.start - b.start || (b.holiday ? 1 : 0) - (a.holiday ? 1 : 0));
     const el = $('#list');
-    if (!list.length) {
+    if (!list.some((a) => !a.holiday) && !list.length) {
       el.innerHTML = '<div class="empty"><span>🌷</span>' + (selectedDay ? 'An diesem Tag ist nichts geplant.' : 'Noch keine Termine.<br>Tippe auf „＋ Neuer Termin“.') + '</div>';
     } else {
       el.innerHTML = '';
@@ -743,6 +860,16 @@
           lastDay = label;
         }
         const row = document.createElement('div');
+        if (a.holiday) {
+          row.className = 'appt holiday' + (a.info ? ' info' : '');
+          row.innerHTML = '<div class="time"></div><div><div class="title"></div><div class="meta"></div></div><div></div>';
+          row.querySelector('.time').textContent = a.info ? '✨' : '🎉';
+          row.querySelector('.title').textContent = a.title;
+          const land = getJSON(KEY_LAND, '');
+          row.querySelector('.meta').textContent = a.info ? 'Besonderer Tag' : 'Feiertag' + (a.regional && LANDS[land] ? ' in ' + LANDS[land] : ' (bundesweit)');
+          el.appendChild(row);
+          return;
+        }
         row.className = 'appt' + (a.mine ? '' : ' partner');
         row.innerHTML = '<div class="time"></div><div><div class="title"></div><div class="meta"></div></div><div class="acts"></div>';
         if (a.allDay) row.querySelector('.time').innerHTML = '☀️<small>Ganzer<br>Tag</small>';
@@ -1219,6 +1346,36 @@
   }
 
   $('#settingsBtn').onclick = () => { renderSettings(); show('settings'); };
+  $('#landSelect').addEventListener('change', (e) => setLand(e.target.value));
+  $('#restoreBtn').onclick = () => restoreFromFile();
+  async function restoreFromFile() {
+    if (!Store) return;
+    try {
+      const r = await Store.pickBackup();
+      let obj = null;
+      try { obj = JSON.parse(r.text); } catch (e) {}
+      if (!obj || obj.app !== 'jasminkalender' || !obj.data) { toast('Das ist keine Jasmin-Kalender-Sicherung.', 4000); return; }
+      const n = Array.isArray(obj.data[KEY]) ? obj.data[KEY].length : 0;
+      if (!confirm('Sicherung vom ' + new Date(obj.savedAt).toLocaleString('de-DE') + ' mit ' + n + ' Termin(en) wiederherstellen? Die aktuellen Termine werden ersetzt.')) return;
+      applySnapshot(obj);
+      afterRestore();
+      if (!$('#intro').hidden) { $('#intro').hidden = true; setJSON(KEY_INTRO, '1'); }
+      toast('Wiederhergestellt 💗 ' + n + ' Termin(e)', 4000);
+    } catch (e) {
+      if (e && (e.code === 'CANCELED' || /abgebrochen/.test(e.message || ''))) return;
+      toast('Wiederherstellen ging nicht: ' + (e.message || e), 5000);
+    }
+  }
+  function afterRestore() {
+    Object.keys(holidayCache).forEach((k) => delete holidayCache[k]);
+    greet();
+    renderAll();
+    if (!views.settings.hidden) renderSettings();
+    rescheduleAll();
+    const h = host();
+    if (Sync && h && h.on) startSharing().catch(() => {});
+    syncPartner(false);
+  }
   $('#nameInput').addEventListener('change', () => {
     setJSON(KEY_NAME, $('#nameInput').value.trim() || 'Jasmin');
     greet();
@@ -1227,11 +1384,14 @@
 
   function renderSettings() {
     $('#nameInput').value = userName();
+    $('#landSelect').value = getJSON(KEY_LAND, '') || '';
+    $('#backupCard').hidden = !Store;
+    $('#backupState').textContent = lastBackup ? '✓ Zuletzt gesichert um ' + timeFmt.format(new Date(lastBackup.at)) + ' Uhr' + (lastBackup.file ? ' (auch als Datei)' : '') : '✓ Automatische Sicherung ist an';
     $('#pairWeb').hidden = !!Sync;
     $('#pairNative').hidden = !Sync;
     const h = host();
     $('#shareState').hidden = !(h && h.on);
-    $('#shareState').textContent = '✓ Dein Kalender wird geteilt.';
+    $('#shareState').textContent = '✓ Dein Kalender wird geteilt – auch wenn die App geschlossen ist.';
     $('#showQr').textContent = h && h.on ? 'QR-Code nochmal zeigen' : 'Meinen Kalender teilen (QR-Code)';
     const p = partner();
     $('#partnerBox').hidden = !p;
@@ -1321,7 +1481,7 @@
     renderAll();
   }
   if (AppP) AppP.addListener('resume', onAppActive);
-  setInterval(() => { if (!document.hidden) syncPartner(false); }, 60000);
+  setInterval(() => { if (!document.hidden) syncPartner(false); }, 30000);
 
   // =====================================================================
   //                    ANLEITUNG BEIM ERSTEN START
@@ -1334,9 +1494,17 @@
     $$('#introDots i').forEach((d, i) => d.classList.toggle('on', i === n));
     $('#introNext').textContent = n === SLIDES - 1 ? 'Los geht’s 🌸' : 'Weiter';
   }
-  function openIntro() { $('#introName').value = userName(); showSlide(0); $('#intro').hidden = false; }
+  function openIntro() {
+    $('#introName').value = userName();
+    $('#introLand').value = getJSON(KEY_LAND, '') || '';
+    $('#introRestore').hidden = !Store;
+    showSlide(0);
+    $('#intro').hidden = false;
+  }
+  $('#introRestore').onclick = () => restoreFromFile();
   async function closeIntro() {
     setJSON(KEY_NAME, $('#introName').value.trim() || 'Jasmin');
+    setLand($('#introLand').value);
     greet();
     $('#intro').hidden = true;
     setJSON(KEY_INTRO, '1');
@@ -1349,11 +1517,25 @@
   if (isNative) $('#hint').innerHTML = 'Du bekommst eine <b>Benachrichtigung mit Wecker-Ton</b> – auch wenn die App geschlossen ist.';
 
   // ---------- Start ----------
-  greet();
-  renderAll();
-  if (!getJSON(KEY_INTRO, null)) openIntro();
-  else if (isNative) ensureNotifyPermission();
-  onAppActive();
+  async function boot() {
+    let restored = false;
+    if (Store) {
+      try {
+        const r = await Store.get();
+        const hasLocal = getJSON(KEY_INTRO, null) || load().length;
+        if (!hasLocal && r && r.state) restored = applySnapshot(JSON.parse(r.state));
+        else if (hasLocal) schedulePersist();
+      } catch (e) {}
+    }
+    greet();
+    renderAll();
+    if (!getJSON(KEY_INTRO, null)) openIntro();
+    else if (isNative) await ensureNotifyPermission();
+    onAppActive();
+    rescheduleAll();
+    if (restored) toast('Deine Termine wurden wiederhergestellt 💗', 4000);
+  }
+  boot();
 
   if (!isNative && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

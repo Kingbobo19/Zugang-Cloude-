@@ -13,7 +13,9 @@ Einfache, kostenlose Kalender-App fürs Android-Handy – in Pink und Weiß, mit
 - **Erinnerungston = Wecker-Ton** des Handys (änderbar in den Android-Einstellungen)
 - **Handschrift:** „Text einfügen“ – mit Google Lens Text kopieren und einfügen
 - **Kopplung mit dem Partner:** ⚙️ → QR-Code zeigen, Partner scannt ihn in seiner App →
-  er sieht die Termine (lila), Abgleich automatisch im gleichen WLAN (App muss beim Teilenden offen oder kürzlich offen sein)
+  er sieht die Termine (lila), Abgleich automatisch im gleichen WLAN (beim Teilenden läuft dafür ein kleiner Hintergrunddienst)
+- **Feiertage** automatisch je Bundesland (⚙️ → Feiertage)
+- **Automatische Sicherung** auf dem Handy (auch Datei in Download/JasminKalender) – nach Neuinstallation wiederherstellen
 - Alles läuft nur auf dem Handy: keine Kosten, kein Konto, keine fremden Server
 
 ## App installieren
