@@ -19,24 +19,22 @@
     --line: #eadfd3;
     --accent: #c2410c;
     --accent-soft: #fde7d9;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
     --ok: #15803d;
     --radius: 18px;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #1a1511;
-      --card: #251e18;
-      --text: #f5ece3;
-      --muted: #b3a393;
-      --line: #3a2f26;
-      --accent: #fb923c;
-      --accent-soft: #3d2516;
-      --ok: #4ade80;
+      --bg: #1a1511; --card: #251e18; --text: #f5ece3; --muted: #b3a393;
+      --line: #3a2f26; --accent: #fb923c; --accent-soft: #3d2516;
+      --warn: #fbbf24; --warn-soft: #3a2c10; --ok: #4ade80;
     }
   }
   :root[data-theme="dark"] {
     --bg: #1a1511; --card: #251e18; --text: #f5ece3; --muted: #b3a393;
-    --line: #3a2f26; --accent: #fb923c; --accent-soft: #3d2516; --ok: #4ade80;
+    --line: #3a2f26; --accent: #fb923c; --accent-soft: #3d2516;
+    --warn: #fbbf24; --warn-soft: #3a2c10; --ok: #4ade80;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -50,6 +48,7 @@
   header { padding: 24px 4px 12px; }
   h1 { font-size: 30px; margin: 0; letter-spacing: -0.02em; }
   header p { margin: 4px 0 0; color: var(--muted); }
+  [hidden] { display: none !important; }
 
   .card {
     background: var(--card);
@@ -74,6 +73,7 @@
     appearance: none;
   }
   input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input.missing { border-color: var(--warn); background: var(--warn-soft); }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .row > div { min-width: 0; }
   .row input { min-width: 0; }
@@ -104,7 +104,7 @@
     margin-top: 20px;
     border: 0; border-radius: 14px;
     background: var(--accent); color: #fff;
-    cursor: pointer;
+    cursor: pointer; text-align: center;
   }
   .btn:active { transform: scale(0.99); }
   .btn.secondary {
@@ -112,6 +112,12 @@
     border: 1.5px solid var(--accent);
     font-size: 16px; padding: 12px; margin-top: 10px;
   }
+  .btn.photo {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin: 6px 0 0; background: var(--card); color: var(--accent);
+    border: 2px dashed var(--accent); font-size: 18px;
+  }
+  .btn.photo span { font-size: 26px; }
 
   h2 { font-size: 20px; margin: 28px 4px 6px; }
   .empty { color: var(--muted); text-align: center; padding: 22px 8px; }
@@ -137,12 +143,50 @@
     background: var(--text); color: var(--bg);
     padding: 14px 16px; border-radius: 14px; font-weight: 600;
     opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none;
+    z-index: 20;
   }
   .toast.show { opacity: 1; transform: none; }
   .hint { font-size: 14px; color: var(--muted); margin: 12px 4px 0; }
   details { margin-top: 26px; }
   summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 4px; }
-  details ol { padding-left: 22px; color: var(--muted); font-size: 15px; }
+  details ol, details p { color: var(--muted); font-size: 15px; }
+  details ol { padding-left: 22px; }
+  .or { text-align: center; color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+
+  /* ---- Foto-Prüfung ---- */
+  .photo-preview {
+    width: 100%; max-height: 220px; object-fit: contain;
+    border-radius: 12px; background: var(--bg); border: 1px solid var(--line);
+    cursor: zoom-in; display: block;
+  }
+  .photo-preview.big { max-height: none; cursor: zoom-out; }
+  .busy { display: flex; align-items: center; gap: 12px; padding: 18px 4px; font-weight: 600; }
+  .spinner {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid var(--accent-soft); border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite; flex: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .found {
+    background: var(--card); border: 1.5px solid var(--line); border-radius: var(--radius);
+    padding: 16px; margin: 12px 0;
+  }
+  .found.unsure { border-color: var(--warn); }
+  .found.off { opacity: 0.45; }
+  .found-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .found-head .num { font-weight: 800; color: var(--accent); }
+  .toggle { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; font-size: 15px; }
+  .toggle input { width: 24px; height: 24px; min-height: 0; padding: 0; accent-color: var(--accent); -webkit-appearance: checkbox; appearance: auto; }
+  .read-as {
+    margin: 12px 0 0; padding: 10px 12px; border-radius: 10px;
+    background: var(--bg); font-size: 15px; color: var(--muted);
+  }
+  .read-as b { color: var(--text); }
+  .warnbox {
+    margin: 10px 0 0; padding: 10px 12px; border-radius: 10px;
+    background: var(--warn-soft); color: var(--warn); font-size: 15px; font-weight: 600;
+  }
+  .badge { font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -152,46 +196,90 @@
     <p>Termin eintragen – das Handy erinnert dich.</p>
   </header>
 
-  <form class="card" id="form" autocomplete="off">
-    <label for="title">Was?</label>
-    <input id="title" required placeholder="z. B. Zahnarzt" enterkeyhint="next">
+  <!-- ================= Startansicht ================= -->
+  <section id="home">
+    <label class="btn photo" for="photoInput"><span>📷</span> Foto von Termin(en) machen</label>
+    <input id="photoInput" type="file" accept="image/*" hidden>
+    <p class="or">oder von Hand eintragen:</p>
 
-    <div class="row">
-      <div>
-        <label for="date">Datum</label>
-        <input id="date" type="date" required>
+    <form class="card" id="form" autocomplete="off">
+      <label for="title">Was?</label>
+      <input id="title" required placeholder="z. B. Zahnarzt" enterkeyhint="next">
+
+      <div class="row">
+        <div>
+          <label for="date">Datum</label>
+          <input id="date" type="date" required>
+        </div>
+        <div>
+          <label for="time">Uhrzeit</label>
+          <input id="time" type="time" required value="09:00">
+        </div>
       </div>
-      <div>
-        <label for="time">Uhrzeit</label>
-        <input id="time" type="time" required value="09:00">
+
+      <label for="place">Wo? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+      <input id="place" placeholder="z. B. Praxis Dr. Müller">
+
+      <label>Erinnerung</label>
+      <div class="chips" data-reminder>
+        <button type="button" class="chip" data-min="15">15 Min. vorher</button>
+        <button type="button" class="chip" data-min="60">1 Std. vorher</button>
+        <button type="button" class="chip" data-min="1440">1 Tag vorher</button>
       </div>
+
+      <button class="btn" type="submit">Termin speichern</button>
+    </form>
+
+    <p class="hint">Nach dem Speichern öffnet sich dein Handy-Kalender. Einfach auf <b>„Hinzufügen“</b> tippen – dann kommt die Erinnerung zuverlässig, auch wenn diese Seite zu ist.</p>
+
+    <h2>Kommende Termine</h2>
+    <div id="list"></div>
+
+    <details>
+      <summary>Als App auf den Startbildschirm legen</summary>
+      <ol>
+        <li><b>iPhone (Safari):</b> Teilen-Symbol □↑ antippen → „Zum Home-Bildschirm“.</li>
+        <li><b>Android (Chrome):</b> Menü ⋮ antippen → „Zum Startbildschirm hinzufügen“.</li>
+      </ol>
+    </details>
+
+    <details id="settings">
+      <summary>⚙️ Einstellungen für die Foto-Erkennung</summary>
+      <p>Ohne Schlüssel liest die App das Foto direkt auf dem Handy (kostenlos, gut bei gedruckten Terminzetteln, schwach bei Handschrift).</p>
+      <p>Mit einem <b>Claude-API-Schlüssel</b> werden auch handgeschriebene Kalender und ganze Kalenderseiten sehr gut erkannt (kostet ein paar Cent pro Foto). Den Schlüssel gibt es auf <b>console.anthropic.com</b>. Er bleibt nur auf diesem Handy gespeichert.</p>
+      <label for="apiKey">Claude-API-Schlüssel</label>
+      <input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+      <button class="btn secondary" type="button" id="saveKey">Schlüssel speichern</button>
+      <p id="keyState" class="badge"></p>
+    </details>
+  </section>
+
+  <!-- ================= Foto prüfen ================= -->
+  <section id="review" hidden>
+    <img id="preview" class="photo-preview" alt="Dein Foto">
+    <p class="badge" style="margin:6px 4px 0">Tippe aufs Foto zum Vergrößern.</p>
+
+    <div id="busy" class="busy"><div class="spinner"></div><span id="busyText">Lese Termine aus dem Foto …</span></div>
+
+    <div id="results" hidden>
+      <h2 id="resultsTitle" style="margin-top:18px">Gefundene Termine</h2>
+      <p class="hint" style="margin-top:0">Bitte kurz prüfen: Stimmt der <b>Name</b>, das <b>Datum</b> und die <b>Uhrzeit</b>? Du kannst alles antippen und ändern.</p>
+      <div id="foundList"></div>
+
+      <div class="card">
+        <label>Erinnerung für alle</label>
+        <div class="chips" data-reminder>
+          <button type="button" class="chip" data-min="15">15 Min. vorher</button>
+          <button type="button" class="chip" data-min="60">1 Std. vorher</button>
+          <button type="button" class="chip" data-min="1440">1 Tag vorher</button>
+        </div>
+      </div>
+
+      <button class="btn" type="button" id="saveFound">Termine eintragen</button>
+      <button class="btn secondary" type="button" id="addManual">+ Termin fehlt – selbst hinzufügen</button>
     </div>
-
-    <label for="place">Wo? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
-    <input id="place" placeholder="z. B. Praxis Dr. Müller">
-
-    <label>Erinnerung</label>
-    <div class="chips" id="reminders">
-      <button type="button" class="chip" data-min="15">15 Min. vorher</button>
-      <button type="button" class="chip" data-min="60" aria-pressed="true">1 Std. vorher</button>
-      <button type="button" class="chip" data-min="1440">1 Tag vorher</button>
-    </div>
-
-    <button class="btn" type="submit">Termin speichern</button>
-  </form>
-
-  <p class="hint">Nach dem Speichern öffnet sich dein Handy-Kalender. Einfach auf <b>„Hinzufügen“</b> tippen – dann kommt die Erinnerung zuverlässig, auch wenn diese Seite zu ist.</p>
-
-  <h2>Kommende Termine</h2>
-  <div id="list"></div>
-
-  <details>
-    <summary>Als App auf den Startbildschirm legen</summary>
-    <ol>
-      <li><b>iPhone (Safari):</b> Teilen-Symbol □↑ antippen → „Zum Home-Bildschirm“.</li>
-      <li><b>Android (Chrome):</b> Menü ⋮ antippen → „Zum Startbildschirm hinzufügen“.</li>
-    </ol>
-  </details>
+    <button class="btn secondary" type="button" id="cancelReview">Abbrechen</button>
+  </section>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -199,35 +287,50 @@
 <script>
 (function () {
   const KEY = 'termine.v1';
+  const KEY_API = 'termine.apikey';
   const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
   let reminderMin = 60;
 
-  // ---- storage (local only, wrapped so the page works without it) ----
+  // ---------- Speicher (nur auf diesem Handy) ----------
+  let memory = [];
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return memory; }
   }
-  let memory = [];
   function save(list) {
     memory = list;
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
   }
+  function getApiKey() { try { return localStorage.getItem(KEY_API) || ''; } catch (e) { return ''; } }
+  function setApiKey(k) { try { k ? localStorage.setItem(KEY_API, k) : localStorage.removeItem(KEY_API); } catch (e) {} }
 
-  // ---- defaults ----
-  const today = new Date();
+  // ---------- Hilfsfunktionen ----------
   const pad = (n) => String(n).padStart(2, '0');
   const isoDate = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const today = new Date();
   $('#date').value = isoDate(today);
   $('#date').min = isoDate(today);
 
-  // ---- reminder chips ----
-  $('#reminders').addEventListener('click', (e) => {
-    const b = e.target.closest('.chip');
-    if (!b) return;
-    document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', c === b));
-    reminderMin = Number(b.dataset.min);
-  });
+  function toStart(dateStr, timeStr) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || '') || !/^\d{1,2}:\d{2}$/.test(timeStr || '')) return NaN;
+    const [y, mo, da] = dateStr.split('-').map(Number);
+    const [h, mi] = timeStr.split(':').map(Number);
+    return new Date(y, mo - 1, da, h, mi).getTime();
+  }
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-  // ---- ICS (calendar file with alarm) ----
+  // ---------- Erinnerungs-Auswahl (beide Stellen synchron) ----------
+  function setReminder(min) {
+    reminderMin = min;
+    $$('[data-reminder] .chip').forEach((c) => c.setAttribute('aria-pressed', Number(c.dataset.min) === min));
+  }
+  $$('[data-reminder]').forEach((g) => g.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (b) setReminder(Number(b.dataset.min));
+  }));
+  setReminder(60);
+
+  // ---------- Kalenderdatei (.ics) mit Erinnerung ----------
   function utcStamp(d) {
     return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' +
       pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + 'Z';
@@ -235,37 +338,37 @@
   function esc(s) {
     return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
   }
-  function buildICS(a) {
-    const start = new Date(a.start);
-    const end = new Date(start.getTime() + 60 * 60 * 1000);
-    const lines = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Meine Termine//DE',
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH',
-      'BEGIN:VEVENT',
-      'UID:' + a.id + '@meine-termine',
-      'DTSTAMP:' + utcStamp(new Date()),
-      'DTSTART:' + utcStamp(start),
-      'DTEND:' + utcStamp(end),
-      'SUMMARY:' + esc(a.title),
-    ];
-    if (a.place) lines.push('LOCATION:' + esc(a.place));
-    lines.push(
-      'BEGIN:VALARM',
-      'ACTION:DISPLAY',
-      'DESCRIPTION:' + esc('Erinnerung: ' + a.title),
-      'TRIGGER:-PT' + a.reminder + 'M',
-      'END:VALARM',
-      'END:VEVENT',
-      'END:VCALENDAR'
-    );
+  function buildICS(appts) {
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Meine Termine//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    appts.forEach((a) => {
+      const start = new Date(a.start);
+      const end = new Date(start.getTime() + 60 * 60 * 1000);
+      lines.push(
+        'BEGIN:VEVENT',
+        'UID:' + a.id + '@meine-termine',
+        'DTSTAMP:' + utcStamp(new Date()),
+        'DTSTART:' + utcStamp(start),
+        'DTEND:' + utcStamp(end),
+        'SUMMARY:' + esc(a.title)
+      );
+      if (a.place) lines.push('LOCATION:' + esc(a.place));
+      lines.push(
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:' + esc('Erinnerung: ' + a.title),
+        'TRIGGER:-PT' + a.reminder + 'M',
+        'END:VALARM',
+        'END:VEVENT'
+      );
+    });
+    lines.push('END:VCALENDAR');
     return lines.join('\r\n') + '\r\n';
   }
-  function addToCalendar(a) {
-    const ics = buildICS(a);
-    const name = (a.title || 'Termin').replace(/[^\wäöüÄÖÜß -]/g, '').trim() || 'Termin';
+  function addToCalendar(appts) {
+    const list = Array.isArray(appts) ? appts : [appts];
+    const ics = buildICS(list);
+    const base = list.length === 1 ? list[0].title : list.length + ' Termine';
+    const name = (base || 'Termin').replace(/[^\wäöüÄÖÜß -]/g, '').trim() || 'Termin';
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -277,7 +380,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  // ---- list ----
+  // ---------- Terminliste ----------
   const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
   const remText = (m) => m >= 1440 ? '1 Tag vorher' : m >= 60 ? '1 Std. vorher' : m + ' Min. vorher';
@@ -292,14 +395,11 @@
   }
 
   function render() {
-    const now = Date.now() - 2 * 60 * 60 * 1000; // keep for 2h after start
-    let list = load().filter((a) => a.start > now).sort((a, b) => a.start - b.start);
+    const now = Date.now() - 2 * 60 * 60 * 1000;
+    const list = load().filter((a) => a.start > now).sort((a, b) => a.start - b.start);
     save(list);
     const el = $('#list');
-    if (!list.length) {
-      el.innerHTML = '<div class="empty">Noch keine Termine. 🌿</div>';
-      return;
-    }
+    if (!list.length) { el.innerHTML = '<div class="empty">Noch keine Termine. 🌿</div>'; return; }
     el.innerHTML = '';
     let lastDay = '';
     list.forEach((a) => {
@@ -334,30 +434,23 @@
     });
   }
 
-  // ---- toast ----
   let tt;
-  function toast(msg) {
+  function toast(msg, ms) {
     const t = $('#toast');
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(tt);
-    tt = setTimeout(() => t.classList.remove('show'), 3500);
+    tt = setTimeout(() => t.classList.remove('show'), ms || 3500);
   }
 
-  // ---- submit ----
+  // ---------- Von Hand eintragen ----------
   $('#form').addEventListener('submit', (e) => {
     e.preventDefault();
     const title = $('#title').value.trim();
-    const [y, mo, da] = $('#date').value.split('-').map(Number);
-    const [h, mi] = $('#time').value.split(':').map(Number);
-    const start = new Date(y, mo - 1, da, h, mi).getTime();
+    const start = toStart($('#date').value, $('#time').value);
     if (!title || isNaN(start)) return;
     if (start < Date.now()) { toast('Dieser Zeitpunkt liegt in der Vergangenheit.'); return; }
-
-    const appt = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-      title, place: $('#place').value.trim(), start, reminder: reminderMin,
-    };
+    const appt = { id: newId(), title, place: $('#place').value.trim(), start, reminder: reminderMin };
     save(load().concat(appt));
     render();
     addToCalendar(appt);
@@ -365,6 +458,361 @@
     $('#title').value = '';
     $('#place').value = '';
   });
+
+  // ---------- Einstellungen ----------
+  function showKeyState() {
+    const k = getApiKey();
+    $('#keyState').textContent = k ? '✓ Schlüssel gespeichert – Foto-Erkennung mit Claude ist aktiv.' : 'Kein Schlüssel – es wird die kostenlose Erkennung auf dem Handy benutzt.';
+    $('#apiKey').value = k;
+  }
+  $('#saveKey').onclick = () => {
+    setApiKey($('#apiKey').value.trim());
+    showKeyState();
+    toast(getApiKey() ? 'Schlüssel gespeichert ✓' : 'Schlüssel entfernt');
+  };
+  showKeyState();
+
+  // =====================================================================
+  //                         FOTO-ERKENNUNG
+  // =====================================================================
+  const views = { home: $('#home'), review: $('#review') };
+  function show(name) {
+    Object.entries(views).forEach(([k, v]) => { v.hidden = k !== name; });
+    window.scrollTo(0, 0);
+  }
+
+  $('#preview').onclick = () => $('#preview').classList.toggle('big');
+  $('#cancelReview').onclick = () => { show('home'); $('#photoInput').value = ''; };
+
+  // Foto verkleinern (schneller, günstiger) und als JPEG liefern
+  function loadImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => resolve({ img, url });
+      img.onerror = () => reject(new Error('Bild konnte nicht geöffnet werden.'));
+      img.src = url;
+    });
+  }
+  function toJpeg(img, maxSide) {
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale);
+    c.height = Math.round(img.naturalHeight * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.88);
+  }
+
+  $('#photoInput').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    show('review');
+    $('#results').hidden = true;
+    $('#busy').hidden = false;
+    $('#foundList').innerHTML = '';
+    try {
+      const { img, url } = await loadImage(file);
+      $('#preview').src = url;
+      $('#preview').classList.remove('big');
+      const dataUrl = toJpeg(img, 1600);
+      const key = getApiKey();
+      let found;
+      if (key) {
+        $('#busyText').textContent = 'Claude liest das Foto … (ca. 10–30 Sek.)';
+        found = await readWithClaude(dataUrl, key);
+      } else {
+        $('#busyText').textContent = 'Lese das Foto auf dem Handy … (beim ersten Mal etwas länger)';
+        found = await readWithTesseract(dataUrl);
+      }
+      showResults(found, key ? 'claude' : 'local');
+    } catch (err) {
+      console.error(err);
+      showResults([], 'error', err.message || String(err));
+    }
+  });
+
+  // ---------- Erkennung mit Claude (sehr gut, auch Handschrift) ----------
+  const SCHEMA = {
+    type: 'object',
+    properties: {
+      termine: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            titel: { type: 'string', description: 'Name des Termins, so wie er im Bild steht (Rechtschreibung nur bei eindeutigen Lesefehlern korrigiert)' },
+            datum: { type: 'string', description: 'YYYY-MM-DD' },
+            uhrzeit: { type: 'string', description: 'HH:MM (24h) oder leer, wenn keine Uhrzeit erkennbar' },
+            ort: { type: 'string', description: 'Ort/Adresse/Praxis oder leer' },
+            original_text: { type: 'string', description: 'Exakt die Zeichen, die im Bild für diesen Termin stehen, buchstabengetreu' },
+            unsicher: { type: 'boolean', description: 'true, wenn Name, Datum oder Uhrzeit schwer lesbar oder geraten ist' },
+            hinweis: { type: 'string', description: 'Kurz auf Deutsch, was unsicher ist, sonst leer' }
+          },
+          required: ['titel', 'datum', 'uhrzeit', 'ort', 'original_text', 'unsicher', 'hinweis'],
+          additionalProperties: false
+        }
+      }
+    },
+    required: ['termine'],
+    additionalProperties: false
+  };
+
+  let sdkPromise;
+  function loadSdk() {
+    sdkPromise = sdkPromise || import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.8.0/+esm');
+    return sdkPromise;
+  }
+
+  async function readWithClaude(dataUrl, apiKey) {
+    const mod = await loadSdk();
+    const Anthropic = mod.default || mod.Anthropic;
+    // Der Schlüssel bleibt auf dem Handy und geht nur direkt an Anthropic.
+    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+    const now = new Date();
+    const wd = new Intl.DateTimeFormat('de-DE', { weekday: 'long' }).format(now);
+    const prompt =
+      'Auf dem Foto ist ein Kalender, eine Kalenderseite, ein Terminzettel, eine Terminkarte (z. B. vom Arzt) oder eine Nachricht mit Terminen. ' +
+      'Finde ALLE Termine und gib sie zurück.\n' +
+      'Heute ist ' + wd + ', der ' + isoDate(now) + '. Wenn kein Jahr dasteht, nimm das nächste passende Datum ab heute. ' +
+      'Wenn nur ein Wochentag in einer Kalenderwoche steht, leite das Datum aus der Kalenderseite ab.\n' +
+      'Regeln:\n' +
+      '- titel: der Name des Termins so, wie er geschrieben steht. Erfinde nichts. Korrigiere nur eindeutige Lesefehler.\n' +
+      '- original_text: buchstabengetreu, was im Bild steht – damit der Mensch prüfen kann, ob du richtig gelesen hast.\n' +
+      '- unsicher = true, wenn Handschrift unklar ist, Datum oder Uhrzeit fehlen oder du etwas ableiten musstest. Erkläre es in hinweis.\n' +
+      '- Feiertage, Geburtstage ohne Uhrzeit und vorgedruckte Kalendertexte sind nur dann Termine, wenn jemand sie eingetragen hat.\n' +
+      '- Wenn keine Termine zu sehen sind, gib eine leere Liste zurück.';
+
+    let response;
+    try {
+      response = await client.beta.messages.create({
+        model: 'claude-opus-5-5',
+        max_tokens: 16000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: dataUrl.split(',')[1] } },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      });
+    } catch (err) {
+      if (err instanceof Anthropic.AuthenticationError) throw new Error('Der API-Schlüssel stimmt nicht. Bitte in den Einstellungen prüfen.');
+      if (err instanceof Anthropic.PermissionDeniedError) throw new Error('Der API-Schlüssel hat keine Berechtigung (Guthaben aufgeladen?).');
+      if (err instanceof Anthropic.RateLimitError) throw new Error('Gerade zu viele Anfragen – bitte in einer Minute nochmal versuchen.');
+      if (err instanceof Anthropic.APIConnectionError) throw new Error('Keine Internetverbindung zu Claude.');
+      if (err instanceof Anthropic.APIError) throw new Error('Claude-Fehler: ' + (err.message || err.status));
+      throw err;
+    }
+    if (response.stop_reason === 'refusal') throw new Error('Das Foto konnte nicht ausgewertet werden.');
+    if (response.stop_reason === 'max_tokens') throw new Error('Zu viele Termine auf einmal – bitte einen kleineren Ausschnitt fotografieren.');
+    const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+    const data = JSON.parse(text);
+    return (data.termine || []).map((t) => ({
+      title: (t.titel || '').trim(),
+      date: t.datum || '',
+      time: t.uhrzeit || '',
+      place: (t.ort || '').trim(),
+      original: (t.original_text || '').trim(),
+      unsure: !!t.unsicher || !t.uhrzeit || !t.datum,
+      note: (t.hinweis || '').trim()
+    }));
+  }
+
+  // ---------- Kostenlose Erkennung direkt auf dem Handy ----------
+  let tessPromise;
+  function loadTesseract() {
+    tessPromise = tessPromise || new Promise((resolve, reject) => {
+      if (window.Tesseract) return resolve(window.Tesseract);
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+      s.onload = () => resolve(window.Tesseract);
+      s.onerror = () => { tessPromise = null; reject(new Error('Die Texterkennung konnte nicht geladen werden (Internet?).')); };
+      document.head.appendChild(s);
+    });
+    return tessPromise;
+  }
+  async function readWithTesseract(dataUrl) {
+    const T = await loadTesseract();
+    const result = await T.recognize(dataUrl, 'deu', {
+      logger: (m) => {
+        if (m.status === 'recognizing text') $('#busyText').textContent = 'Lese Text … ' + Math.round(m.progress * 100) + ' %';
+      }
+    });
+    return parseGermanText(result.data.text || '');
+  }
+
+  const MONTHS = { jan: 1, feb: 2, mär: 3, maer: 3, mar: 3, apr: 4, mai: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, nov: 11, dez: 12 };
+  const WEEKDAYS = /\b(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|mo|di|mi|do|fr|sa|so)\b\.?,?/gi;
+
+  function fixYear(d, m, y) {
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    if (y) { y = Number(y); if (y < 100) y += 2000; return isoDate(new Date(y, m - 1, d)); }
+    let cand = new Date(now.getFullYear(), m - 1, d);
+    if (cand < now) cand = new Date(now.getFullYear() + 1, m - 1, d);
+    return isoDate(cand);
+  }
+  function findDate(line) {
+    let m = line.match(/\b(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(\d{4}|\d{2})\b)?/);
+    if (m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) return { iso: fixYear(+m[1], +m[2], m[3]), raw: m[0] };
+    m = line.match(/\b(\d{1,2})\.?\s+(jan|feb|mär|maer|mar|apr|mai|jun|jul|aug|sep|okt|nov|dez)[a-zä]*\.?(?:\s+(\d{4}))?/i);
+    if (m) return { iso: fixYear(+m[1], MONTHS[m[2].toLowerCase()], m[3]), raw: m[0] };
+    return null;
+  }
+  function findTime(line) {
+    const m = line.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)(?!\.\d)\s*(?:uhr|h\b)?/i) || line.match(/\b([01]?\d|2[0-3])\s*uhr\b/i);
+    if (!m) return null;
+    return { hhmm: pad(+m[1]) + ':' + (m[2] && /^\d\d$/.test(m[2]) ? m[2] : '00'), raw: m[0] };
+  }
+  function cleanTitle(s) {
+    return s.replace(WEEKDAYS, ' ')
+      .replace(/\b(am|um|ab|bis|termin|ihr|nächster|naechster|datum|uhrzeit|zeit)\b:?/gi, ' ')
+      .replace(/[|_~•·–—\-:,;]+/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function parseGermanText(text) {
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const out = [];
+    let curDate = '';
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i];
+      const d = findDate(line);
+      if (d) { curDate = d.iso; line = line.replace(d.raw, ' '); }
+      const t = findTime(line);
+      if (t) line = line.replace(t.raw, ' ');
+      if (!d && !t) continue;
+      let title = cleanTitle(line);
+      let original = lines[i];
+      // Name steht oft in der Zeile darüber/darunter
+      if (title.length < 3) {
+        const next = lines[i + 1] && !findDate(lines[i + 1]) && !findTime(lines[i + 1]) ? lines[i + 1] : '';
+        const prev = lines[i - 1] && !findDate(lines[i - 1]) && !findTime(lines[i - 1]) ? lines[i - 1] : '';
+        const pick = cleanTitle(next) || cleanTitle(prev);
+        if (pick) { title = pick; original = (next ? lines[i] + ' / ' + next : prev + ' / ' + lines[i]); }
+      }
+      let time = t ? t.hhmm : '';
+      if (!t && d) {
+        const nt = lines[i + 1] && findTime(lines[i + 1]);
+        if (nt) { time = nt.hhmm; }
+      }
+      // Reine Datumszeile ohne Uhrzeit, deren Name in der nächsten Zeile mit Uhrzeit kommt -> überspringen
+      if (d && !t && !time && !title) continue;
+      if (!curDate) continue;
+      const prevOut = out[out.length - 1];
+      if (prevOut && !t && !prevOut.time && prevOut.date === curDate) continue;
+      if (prevOut && prevOut.date === curDate && prevOut.time === time && (!title || title === prevOut.title)) continue;
+      out.push({ title, date: curDate, time, place: '', original, unsure: true, note: '' });
+    }
+    return out;
+  }
+
+  // ---------- Prüf-Ansicht ----------
+  function foundCard(f, idx) {
+    const el = document.createElement('div');
+    el.className = 'found' + (f.unsure ? ' unsure' : '');
+    el.innerHTML =
+      '<div class="found-head"><span class="num"></span>' +
+      '<label class="toggle"><input type="checkbox" checked data-f="use"> eintragen</label></div>' +
+      '<label>Name des Termins</label><input data-f="title" placeholder="z. B. Zahnarzt">' +
+      '<div class="row"><div><label>Datum</label><input type="date" data-f="date"></div>' +
+      '<div><label>Uhrzeit</label><input type="time" data-f="time"></div></div>' +
+      '<label>Wo? <span style="font-weight:400;color:var(--muted)">(optional)</span></label><input data-f="place">' +
+      '<div class="read-as"></div>';
+    el.querySelector('.num').textContent = 'Termin ' + (idx + 1);
+    el.querySelector('[data-f="title"]').value = f.title || '';
+    el.querySelector('[data-f="date"]').value = f.date || '';
+    el.querySelector('[data-f="time"]').value = f.time || '';
+    el.querySelector('[data-f="place"]').value = f.place || '';
+    const ra = el.querySelector('.read-as');
+    if (f.original) {
+      ra.innerHTML = 'Im Foto gelesen: <b></b>';
+      ra.querySelector('b').textContent = '„' + f.original + '“';
+    } else ra.remove();
+    const warn = [];
+    if (f.note) warn.push(f.note);
+    if (!f.time && !/uhrzeit/i.test(f.note || '')) warn.push('Uhrzeit nicht erkannt – bitte eintragen.');
+    if (!f.date && !/datum/i.test(f.note || '')) warn.push('Datum nicht erkannt – bitte eintragen.');
+    if (f.unsure && !warn.length) warn.push('Bitte prüfen, ob Name und Zeit richtig gelesen wurden.');
+    if (warn.length) {
+      const w = document.createElement('div');
+      w.className = 'warnbox';
+      w.textContent = '⚠️ ' + warn.join(' ');
+      el.appendChild(w);
+    }
+    el.querySelector('[data-f="use"]').onchange = (e) => el.classList.toggle('off', !e.target.checked);
+    el.addEventListener('input', (e) => e.target.classList && e.target.classList.remove('missing'));
+    return el;
+  }
+
+  function showResults(found, mode, errorMsg) {
+    $('#busy').hidden = true;
+    $('#results').hidden = false;
+    const list = $('#foundList');
+    list.innerHTML = '';
+    if (errorMsg) {
+      const box = document.createElement('div');
+      box.className = 'warnbox';
+      box.textContent = '⚠️ ' + errorMsg;
+      list.appendChild(box);
+    }
+    if (!found.length) {
+      $('#resultsTitle').textContent = 'Keine Termine erkannt';
+      const p = document.createElement('p');
+      p.className = 'hint';
+      p.textContent = mode === 'local'
+        ? 'Die kostenlose Erkennung hat nichts gefunden. Tipp: Gerade und hell fotografieren – oder in den Einstellungen einen Claude-Schlüssel eintragen (erkennt auch Handschrift). Du kannst den Termin auch unten selbst hinzufügen.'
+        : 'Du kannst den Termin unten selbst hinzufügen – das Foto bleibt oben zum Abschreiben.';
+      list.appendChild(p);
+    } else {
+      $('#resultsTitle').textContent = found.length === 1 ? '1 Termin gefunden' : found.length + ' Termine gefunden';
+    }
+    found.forEach((f, i) => list.appendChild(foundCard(f, i)));
+    updateSaveLabel();
+  }
+
+  function updateSaveLabel() {
+    const n = $$('#foundList .found').filter((c) => c.querySelector('[data-f="use"]').checked).length;
+    $('#saveFound').hidden = n === 0;
+    $('#saveFound').textContent = n === 1 ? '1 Termin eintragen' : n + ' Termine eintragen';
+  }
+  $('#foundList').addEventListener('change', updateSaveLabel);
+
+  $('#addManual').onclick = () => {
+    const n = $$('#foundList .found').length;
+    const card = foundCard({ title: '', date: isoDate(new Date()), time: '09:00', place: '', original: '', unsure: false }, n);
+    $('#foundList').appendChild(card);
+    updateSaveLabel();
+    card.querySelector('[data-f="title"]').focus();
+  };
+
+  $('#saveFound').onclick = () => {
+    const cards = $$('#foundList .found').filter((c) => c.querySelector('[data-f="use"]').checked);
+    const appts = [];
+    let bad = null;
+    cards.forEach((c) => {
+      const get = (f) => c.querySelector('[data-f="' + f + '"]');
+      const title = get('title').value.trim();
+      const start = toStart(get('date').value, get('time').value);
+      if (!title) { get('title').classList.add('missing'); bad = bad || c; }
+      if (!get('date').value) { get('date').classList.add('missing'); bad = bad || c; }
+      if (!get('time').value) { get('time').classList.add('missing'); bad = bad || c; }
+      if (title && !isNaN(start)) {
+        appts.push({ id: newId(), title, place: get('place').value.trim(), start, reminder: reminderMin, past: start < Date.now() });
+      }
+    });
+    if (bad) { bad.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('Bitte die gelb markierten Felder ausfüllen.'); return; }
+    const past = appts.filter((a) => a.past);
+    if (past.length && !confirm(past.length + ' Termin(e) liegen in der Vergangenheit. Trotzdem eintragen?')) return;
+    appts.forEach((a) => delete a.past);
+    save(load().concat(appts));
+    render();
+    addToCalendar(appts);
+    show('home');
+    $('#photoInput').value = '';
+    toast((appts.length === 1 ? 'Termin' : appts.length + ' Termine') + ' gespeichert ✓ Jetzt im Kalender „Hinzufügen“ tippen.', 5000);
+  };
 
   render();
 
