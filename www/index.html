@@ -131,6 +131,9 @@
   .row input { min-width: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { flex: 1 1 auto; font: inherit; font-size: 15px; padding: 11px 10px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--text); cursor: pointer; }
+  .switch { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--pink-softer); font-weight: 700; cursor: pointer; }
+  .switch input { width: 24px; height: 24px; min-height: 0; padding: 0; accent-color: var(--pink); -webkit-appearance: checkbox; appearance: auto; flex: none; }
+  .appt .time small { display: block; font-size: 12px; font-weight: 700; line-height: 1.2; }
   .chip[aria-pressed="true"] { background: var(--pink); border-color: var(--pink); color: #fff; font-weight: 700; }
 
   /* ---------- Foto prüfen ---------- */
@@ -240,19 +243,25 @@
           <label for="date">Datum</label>
           <input id="date" type="date" required>
         </div>
-        <div>
+        <div id="timeBox">
           <label for="time">Uhrzeit</label>
-          <input id="time" type="time" required value="09:00">
+          <input id="time" type="time" value="09:00">
         </div>
       </div>
+      <label class="switch"><input type="checkbox" id="allDay"> ☀️ Ganzer Tag (ohne Uhrzeit)</label>
       <label for="place">Wo? <span class="opt">(optional)</span></label>
       <input id="place" placeholder="z. B. Salon Bella">
       <label>Erinnerung</label>
-      <div class="chips" data-reminder>
+      <div class="chips" data-reminder id="remTimed">
         <button type="button" class="chip" data-min="15">15 Min. vorher</button>
         <button type="button" class="chip" data-min="60">1 Std. vorher</button>
         <button type="button" class="chip" data-min="1440">1 Tag vorher</button>
-          <button type="button" class="chip" data-min="0">🔕 Keine</button>
+        <button type="button" class="chip" data-min="0">🔕 Keine</button>
+      </div>
+      <div class="chips" data-reminder-day id="remDay" hidden>
+        <button type="button" class="chip" data-min="360">📌 Am Vortag (18 Uhr)</button>
+        <button type="button" class="chip" data-min="-420">☀️ Am Morgen (7 Uhr)</button>
+        <button type="button" class="chip" data-min="0">🔕 Keine</button>
       </div>
       <button class="btn" type="submit" style="margin-top:22px">Speichern 💗</button>
     </form>
@@ -511,6 +520,34 @@
   }));
   setReminder(60);
 
+  // Ganztägig: Erinnerung als Hinweis am Vortag / am Morgen (Minuten relativ zu 0:00 Uhr)
+  let dayRem = 360;
+  function setDayReminder(min) {
+    dayRem = min;
+    $$('[data-reminder-day] .chip').forEach((c) => c.setAttribute('aria-pressed', Number(c.dataset.min) === min));
+  }
+  $$('[data-reminder-day]').forEach((g) => g.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    const min = Number(b.dataset.min);
+    setDayReminder(min !== 0 && min === dayRem ? 0 : min);
+  }));
+  setDayReminder(360);
+  function setAllDay(on) {
+    $('#allDay').checked = on;
+    $('#timeBox').style.visibility = on ? 'hidden' : '';
+    $('#remTimed').hidden = on;
+    $('#remDay').hidden = !on;
+  }
+  $('#allDay').addEventListener('change', (e) => setAllDay(e.target.checked));
+  const dayStart = (dateStr) => toStart(dateStr, '00:00');
+  const apptEnd = (a) => a.allDay ? a.start + 86400000 : a.start;
+  function remLabel(a) {
+    if (!a.reminder) return '🔕 ohne Erinnerung';
+    if (a.allDay) return a.reminder > 0 ? '📌 Hinweis am Vortag' : '☀️ Hinweis am Morgen';
+    return '🔔 ' + remText(a.reminder);
+  }
+
   // ---------- Android: Erinnerung als Benachrichtigung (Wecker-Ton) ----------
   async function ensureNotifyPermission() {
     if (!LN) return false;
@@ -522,7 +559,7 @@
   }
   async function scheduleReminders(appts) {
     if (!LN) return;
-    appts = appts.filter((a) => a.reminder > 0);
+    appts = appts.filter((a) => a.reminder);
     if (!appts.length) return;
     if (!(await ensureNotifyPermission())) {
       toast('⚠️ Bitte Benachrichtigungen für „Jasmin Kalender“ erlauben, sonst kommt keine Erinnerung.', 6000);
@@ -531,8 +568,22 @@
     const now = Date.now();
     const list = [];
     appts.forEach((a) => {
-      if (a.start <= now) return;
+      if (apptEnd(a) <= now) return;
       let at = a.start - a.reminder * 60000;
+      if (a.allDay) {
+        if (at < now) return; // Hinweiszeit schon vorbei
+        list.push({
+          id: a.nid,
+          title: (a.reminder > 0 ? '📌 Morgen: ' : '📌 Heute: ') + a.title,
+          body: 'Ganzer Tag' + (a.place ? ' · ' + a.place : ''),
+          schedule: { at: new Date(at), allowWhileIdle: true },
+          channelId: 'hinweise',
+          smallIcon: 'ic_stat_notify',
+          iconColor: '#e84a8a'
+        });
+        return;
+      }
+      if (a.start <= now) return;
       if (at < now + 5000) at = now + 5000;
       list.push({
         id: a.nid,
@@ -563,10 +614,13 @@
     appts.forEach((a) => {
       const start = new Date(a.start);
       const end = new Date(start.getTime() + 3600000);
-      lines.push('BEGIN:VEVENT', 'UID:' + a.id + '@jasmin-kalender', 'DTSTAMP:' + utcStamp(new Date()),
-        'DTSTART:' + utcStamp(start), 'DTEND:' + utcStamp(end), 'SUMMARY:' + esc(a.title));
+      const dstr = (d) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+      lines.push('BEGIN:VEVENT', 'UID:' + a.id + '@jasmin-kalender', 'DTSTAMP:' + utcStamp(new Date()));
+      if (a.allDay) lines.push('DTSTART;VALUE=DATE:' + dstr(start), 'DTEND;VALUE=DATE:' + dstr(new Date(a.start + 86400000 + 3600000)));
+      else lines.push('DTSTART:' + utcStamp(start), 'DTEND:' + utcStamp(end));
+      lines.push('SUMMARY:' + esc(a.title));
       if (a.place) lines.push('LOCATION:' + esc(a.place));
-      if (a.reminder > 0) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc('Erinnerung: ' + a.title), 'TRIGGER:-PT' + a.reminder + 'M', 'END:VALARM');
+      if (a.reminder) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc('Erinnerung: ' + a.title), 'TRIGGER:' + (a.reminder > 0 ? '-PT' + a.reminder : 'PT' + (-a.reminder)) + 'M', 'END:VALARM');
       lines.push('END:VEVENT');
     });
     lines.push('END:VCALENDAR');
@@ -657,7 +711,7 @@
   function renderList() {
     const now = Date.now() - 2 * 3600000;
     let own = load();
-    const keep = own.filter((a) => a.start > Date.now() - 30 * 86400000);
+    const keep = own.filter((a) => apptEnd(a) > Date.now() - 30 * 86400000);
     if (keep.length !== own.length) { save(keep); own = keep; }
     const p = partner();
     const all = own.map((a) => Object.assign({ mine: true }, a)).concat(partnerAppts().map((a) => Object.assign({ mine: false }, a)));
@@ -667,7 +721,7 @@
       const [y, m, d] = selectedDay.split('-').map(Number);
       $('#listTitle').textContent = dayLabel(new Date(y, m - 1, d));
     } else {
-      list = all.filter((a) => a.start > now);
+      list = all.filter((a) => apptEnd(a) > now);
       $('#listTitle').textContent = 'Nächste Termine';
     }
     $('#showAll').hidden = !selectedDay;
@@ -691,10 +745,11 @@
         const row = document.createElement('div');
         row.className = 'appt' + (a.mine ? '' : ' partner');
         row.innerHTML = '<div class="time"></div><div><div class="title"></div><div class="meta"></div></div><div class="acts"></div>';
-        row.querySelector('.time').textContent = timeFmt.format(d);
+        if (a.allDay) row.querySelector('.time').innerHTML = '☀️<small>Ganzer<br>Tag</small>';
+        else row.querySelector('.time').textContent = timeFmt.format(d);
         row.querySelector('.title').textContent = a.title;
         if (a.mine) {
-          row.querySelector('.meta').textContent = (a.place ? a.place + ' · ' : '') + (a.reminder > 0 ? '🔔 ' : '🔕 ') + remText(a.reminder);
+          row.querySelector('.meta').textContent = (a.place ? a.place + ' · ' : '') + remLabel(a);
           const del = document.createElement('button');
           del.className = 'icon-btn';
           del.setAttribute('aria-label', 'Löschen');
@@ -743,6 +798,8 @@
     $('#title').value = '';
     $('#place').value = '';
     setReminder(60);
+    setDayReminder(360);
+    setAllDay(false);
     show('add');
     setTimeout(() => $('#title').focus(), 50);
   };
@@ -758,7 +815,9 @@
     $('#time').value = hhmm(d);
     $('#title').value = a.title;
     $('#place').value = a.place || '';
-    setReminder(a.reminder ?? 60);
+    setAllDay(!!a.allDay);
+    if (a.allDay) { setDayReminder(a.reminder ?? 360); setReminder(60); }
+    else { setReminder(a.reminder ?? 60); setDayReminder(360); }
     show('add');
   }
   $('#deleteBtn').onclick = () => {
@@ -769,26 +828,31 @@
   $('#form').addEventListener('submit', (e) => {
     e.preventDefault();
     const title = $('#title').value.trim();
-    const start = toStart($('#date').value, $('#time').value);
+    const allDay = $('#allDay').checked;
+    if (!allDay && !$('#time').value) { $('#time').classList.add('missing'); toast('Bitte eine Uhrzeit wählen – oder „Ganzer Tag“ antippen.'); return; }
+    const start = allDay ? dayStart($('#date').value) : toStart($('#date').value, $('#time').value);
+    const rem = allDay ? dayRem : reminderMin;
     if (!title || isNaN(start)) return;
-    if (start < Date.now() && !confirm('Dieser Zeitpunkt liegt in der Vergangenheit. Trotzdem speichern?')) return;
+    if ((allDay ? start + 86400000 : start) < Date.now() && !confirm('Dieser Zeitpunkt liegt in der Vergangenheit. Trotzdem speichern?')) return;
     let appt;
     let list = load();
     if (editingId) {
       const old = list.find((x) => x.id === editingId);
       if (old) cancelReminder(old);
-      appt = Object.assign({}, old, { title, place: $('#place').value.trim(), start, reminder: reminderMin, nid: newNid() });
+      appt = Object.assign({}, old, { title, place: $('#place').value.trim(), start, allDay, reminder: rem, nid: newNid() });
       list = list.map((x) => x.id === editingId ? appt : x);
     } else {
-      appt = { id: newId(), nid: newNid(), title, place: $('#place').value.trim(), start, reminder: reminderMin };
+      appt = { id: newId(), nid: newNid(), title, place: $('#place').value.trim(), start, allDay, reminder: rem };
       list = list.concat(appt);
     }
     save(list);
-    if (start > Date.now()) deliver([appt]);
+    if (apptEnd(appt) > Date.now()) deliver([appt]);
     selectedDay = null;
     renderAll();
     show('home');
-    toast(!reminderMin ? 'Gespeichert 💗 (ohne Erinnerung)' : isNative ? 'Gespeichert 💗 Du wirst ' + remText(reminderMin) + ' erinnert.' : 'Gespeichert 💗 Jetzt im Kalender „Hinzufügen“ tippen.');
+    toast(!rem ? 'Gespeichert 💗 (ohne Erinnerung)' : !isNative ? 'Gespeichert 💗 Jetzt im Kalender „Hinzufügen“ tippen.'
+      : allDay ? 'Gespeichert 💗 ' + (rem > 0 ? 'Hinweis am Vortag um 18 Uhr.' : 'Hinweis am Morgen um 7 Uhr.')
+      : 'Gespeichert 💗 Du wirst ' + remText(rem) + ' erinnert.');
     editingId = null;
   });
 
@@ -1029,7 +1093,8 @@
       '<label class="toggle"><input type="checkbox" checked data-f="use"> eintragen</label></div>' +
       '<label>Name des Termins</label><input data-f="title" placeholder="z. B. Zahnarzt">' +
       '<div class="row"><div><label>Datum</label><input type="date" data-f="date"></div>' +
-      '<div><label>Uhrzeit</label><input type="time" data-f="time"></div></div>' +
+      '<div data-f="timebox"><label>Uhrzeit</label><input type="time" data-f="time"></div></div>' +
+      '<label class="switch"><input type="checkbox" data-f="allday"> ☀️ Ganzer Tag (Hinweis am Vortag)</label>' +
       '<label>Wo? <span class="opt">(optional)</span></label><input data-f="place">' +
       '<div class="read-as"></div>';
     el.querySelector('.num').textContent = 'Termin ' + (idx + 1);
@@ -1037,6 +1102,11 @@
     el.querySelector('[data-f="date"]').value = f.date || '';
     el.querySelector('[data-f="time"]').value = f.time || '';
     el.querySelector('[data-f="place"]').value = f.place || '';
+    const ad = el.querySelector('[data-f="allday"]');
+    const syncAd = () => { el.querySelector('[data-f="timebox"]').style.visibility = ad.checked ? 'hidden' : ''; };
+    ad.checked = !f.time && !!f.date;
+    ad.addEventListener('change', syncAd);
+    syncAd();
     const ra = el.querySelector('.read-as');
     if (f.original) {
       ra.innerHTML = 'Gelesen: <b></b>';
@@ -1044,7 +1114,7 @@
     } else ra.remove();
     const warn = [];
     if (f.note) warn.push(f.note);
-    if (!f.time) warn.push('Uhrzeit nicht erkannt – bitte eintragen.');
+    if (!f.time) warn.push('Keine Uhrzeit erkannt – als „Ganzer Tag“ eingetragen. Hat der Termin eine Uhrzeit? Dann Haken entfernen und Uhrzeit wählen.');
     if (!f.date) warn.push('Datum nicht erkannt – bitte eintragen.');
     if (f.unsure && !warn.length) warn.push('Bitte prüfen, ob Name und Zeit richtig gelesen wurden.');
     if (warn.length) {
@@ -1104,17 +1174,18 @@
     cards.forEach((c) => {
       const get = (f) => c.querySelector('[data-f="' + f + '"]');
       const title = get('title').value.trim();
-      const start = toStart(get('date').value, get('time').value);
+      const allDay = get('allday').checked;
+      const start = allDay ? dayStart(get('date').value) : toStart(get('date').value, get('time').value);
       if (!title) { get('title').classList.add('missing'); bad = bad || c; }
       if (!get('date').value) { get('date').classList.add('missing'); bad = bad || c; }
-      if (!get('time').value) { get('time').classList.add('missing'); bad = bad || c; }
-      if (title && !isNaN(start)) appts.push({ id: newId(), nid: newNid(), title, place: get('place').value.trim(), start, reminder: reminderMin });
+      if (!allDay && !get('time').value) { get('time').classList.add('missing'); bad = bad || c; }
+      if (title && !isNaN(start)) appts.push({ id: newId(), nid: newNid(), title, place: get('place').value.trim(), start, allDay, reminder: allDay ? (reminderMin ? 360 : 0) : reminderMin });
     });
     if (bad) { bad.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('Bitte die gelb markierten Felder ausfüllen.'); return; }
-    const past = appts.filter((a) => a.start < Date.now());
+    const past = appts.filter((a) => apptEnd(a) < Date.now());
     if (past.length && !confirm(past.length + ' Termin(e) liegen in der Vergangenheit. Trotzdem eintragen?')) return;
     save(load().concat(appts));
-    deliver(appts.filter((a) => a.start > Date.now()));
+    deliver(appts.filter((a) => apptEnd(a) > Date.now()));
     selectedDay = null;
     renderAll();
     show('home');
@@ -1131,7 +1202,7 @@
     const now = Date.now() - 86400000;
     return JSON.stringify({
       name: userName(),
-      termine: load().filter((a) => a.start > now).map((a) => ({ id: a.id, title: a.title, place: a.place || '', start: a.start }))
+      termine: load().filter((a) => apptEnd(a) > now).map((a) => ({ id: a.id, title: a.title, place: a.place || '', start: a.start, allDay: !!a.allDay }))
     });
   }
   function pushShare() {

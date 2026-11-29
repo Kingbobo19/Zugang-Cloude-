@@ -8,6 +8,7 @@ Einfache, kostenlose Kalender-App fürs Android-Handy – in Pink und Weiß, mit
 - **Erinnerung als Benachrichtigung** 15 Min., 1 Std. (Standard) oder 1 Tag vorher – auch wenn die App zu ist und nach einem Neustart
 - **Termine per Foto**: Terminzettel oder Kalenderseite fotografieren → Termine werden erkannt →
   zum Prüfen angezeigt („Im Foto gelesen: …“, unsichere gelb markiert) → alle auf einmal eintragen
+- **Ganztägige Termine** (z. B. Kita geschlossen) mit Hinweis am Vortag 18 Uhr oder am Morgen 7 Uhr – oder ohne Erinnerung
 - Termine jederzeit **ändern** (antippen) oder **löschen** (🗑️), Zurück-Knopf überall
 - **Erinnerungston = Wecker-Ton** des Handys (änderbar in den Android-Einstellungen)
 - **Handschrift:** „Text einfügen“ – mit Google Lens Text kopieren und einfügen

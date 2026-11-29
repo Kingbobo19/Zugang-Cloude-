@@ -21,6 +21,20 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SyncPlugin.class);
         super.onCreate(savedInstanceState);
         createReminderChannel();
+        createHintChannel();
+    }
+
+    /** Kanal für ganztägige Termine: normaler Hinweis-Ton mit Popup. */
+    private void createHintChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null || nm.getNotificationChannel("hinweise") != null) return;
+        NotificationChannel ch = new NotificationChannel("hinweise", "Hinweise (ganzer Tag)", NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("Hinweis am Vortag oder am Morgen für ganztägige Termine, z. B. Kita geschlossen");
+        ch.enableVibration(true);
+        ch.enableLights(true);
+        ch.setLightColor(0xFFE84A8A);
+        nm.createNotificationChannel(ch);
     }
 
     private void createReminderChannel() {
