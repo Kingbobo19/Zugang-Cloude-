@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meine Termine</title>
+<meta name="theme-color" content="#c2410c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Termine">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #fdf8f3;
+    --card: #ffffff;
+    --text: #2b2118;
+    --muted: #7a6a5c;
+    --line: #eadfd3;
+    --accent: #c2410c;
+    --accent-soft: #fde7d9;
+    --ok: #15803d;
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1511;
+      --card: #251e18;
+      --text: #f5ece3;
+      --muted: #b3a393;
+      --line: #3a2f26;
+      --accent: #fb923c;
+      --accent-soft: #3d2516;
+      --ok: #4ade80;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1a1511; --card: #251e18; --text: #f5ece3; --muted: #b3a393;
+    --line: #3a2f26; --accent: #fb923c; --accent-soft: #3d2516; --ok: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  main { max-width: 520px; margin: 0 auto; }
+  header { padding: 24px 4px 12px; }
+  h1 { font-size: 30px; margin: 0; letter-spacing: -0.02em; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin: 14px 0;
+  }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  label:first-child { margin-top: 0; }
+  input, select {
+    width: 100%;
+    font: inherit;
+    font-size: 18px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 13px 14px;
+    min-height: 52px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row > div { min-width: 0; }
+  .row input { min-width: 0; }
+  .row label { margin-top: 14px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    flex: 1 1 auto;
+    font: inherit; font-size: 16px;
+    padding: 11px 12px;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .btn {
+    display: block; width: 100%;
+    font: inherit; font-size: 19px; font-weight: 700;
+    padding: 16px;
+    margin-top: 20px;
+    border: 0; border-radius: 14px;
+    background: var(--accent); color: #fff;
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(0.99); }
+  .btn.secondary {
+    background: transparent; color: var(--accent);
+    border: 1.5px solid var(--accent);
+    font-size: 16px; padding: 12px; margin-top: 10px;
+  }
+
+  h2 { font-size: 20px; margin: 28px 4px 6px; }
+  .empty { color: var(--muted); text-align: center; padding: 22px 8px; }
+  .day { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 18px 4px 6px; }
+  .appt {
+    display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 12px 12px 14px; margin: 8px 0;
+  }
+  .appt .time { font-weight: 800; font-size: 18px; color: var(--accent); }
+  .appt .title { font-weight: 600; word-break: break-word; }
+  .appt .meta { font-size: 14px; color: var(--muted); }
+  .icon-btn {
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 15px; padding: 10px; border-radius: 10px; cursor: pointer;
+  }
+  .icon-btn:active { background: var(--accent-soft); }
+  .actions { display: flex; flex-direction: column; gap: 2px; }
+
+  .toast {
+    position: fixed; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom));
+    max-width: 488px; margin: 0 auto;
+    background: var(--text); color: var(--bg);
+    padding: 14px 16px; border-radius: 14px; font-weight: 600;
+    opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: none; }
+  .hint { font-size: 14px; color: var(--muted); margin: 12px 4px 0; }
+  details { margin-top: 26px; }
+  summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 4px; }
+  details ol { padding-left: 22px; color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Meine Termine</h1>
+    <p>Termin eintragen – das Handy erinnert dich.</p>
+  </header>
+
+  <form class="card" id="form" autocomplete="off">
+    <label for="title">Was?</label>
+    <input id="title" required placeholder="z. B. Zahnarzt" enterkeyhint="next">
+
+    <div class="row">
+      <div>
+        <label for="date">Datum</label>
+        <input id="date" type="date" required>
+      </div>
+      <div>
+        <label for="time">Uhrzeit</label>
+        <input id="time" type="time" required value="09:00">
+      </div>
+    </div>
+
+    <label for="place">Wo? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+    <input id="place" placeholder="z. B. Praxis Dr. Müller">
+
+    <label>Erinnerung</label>
+    <div class="chips" id="reminders">
+      <button type="button" class="chip" data-min="15">15 Min. vorher</button>
+      <button type="button" class="chip" data-min="60" aria-pressed="true">1 Std. vorher</button>
+      <button type="button" class="chip" data-min="1440">1 Tag vorher</button>
+    </div>
+
+    <button class="btn" type="submit">Termin speichern</button>
+  </form>
+
+  <p class="hint">Nach dem Speichern öffnet sich dein Handy-Kalender. Einfach auf <b>„Hinzufügen“</b> tippen – dann kommt die Erinnerung zuverlässig, auch wenn diese Seite zu ist.</p>
+
+  <h2>Kommende Termine</h2>
+  <div id="list"></div>
+
+  <details>
+    <summary>Als App auf den Startbildschirm legen</summary>
+    <ol>
+      <li><b>iPhone (Safari):</b> Teilen-Symbol □↑ antippen → „Zum Home-Bildschirm“.</li>
+      <li><b>Android (Chrome):</b> Menü ⋮ antippen → „Zum Startbildschirm hinzufügen“.</li>
+    </ol>
+  </details>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  const KEY = 'termine.v1';
+  const $ = (s) => document.querySelector(s);
+  let reminderMin = 60;
+
+  // ---- storage (local only, wrapped so the page works without it) ----
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return memory; }
+  }
+  let memory = [];
+  function save(list) {
+    memory = list;
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  // ---- defaults ----
+  const today = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoDate = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  $('#date').value = isoDate(today);
+  $('#date').min = isoDate(today);
+
+  // ---- reminder chips ----
+  $('#reminders').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', c === b));
+    reminderMin = Number(b.dataset.min);
+  });
+
+  // ---- ICS (calendar file with alarm) ----
+  function utcStamp(d) {
+    return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' +
+      pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + 'Z';
+  }
+  function esc(s) {
+    return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  }
+  function buildICS(a) {
+    const start = new Date(a.start);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Meine Termine//DE',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      'UID:' + a.id + '@meine-termine',
+      'DTSTAMP:' + utcStamp(new Date()),
+      'DTSTART:' + utcStamp(start),
+      'DTEND:' + utcStamp(end),
+      'SUMMARY:' + esc(a.title),
+    ];
+    if (a.place) lines.push('LOCATION:' + esc(a.place));
+    lines.push(
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:' + esc('Erinnerung: ' + a.title),
+      'TRIGGER:-PT' + a.reminder + 'M',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    );
+    return lines.join('\r\n') + '\r\n';
+  }
+  function addToCalendar(a) {
+    const ics = buildICS(a);
+    const name = (a.title || 'Termin').replace(/[^\wäöüÄÖÜß -]/g, '').trim() || 'Termin';
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name + '.ics';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  // ---- list ----
+  const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const remText = (m) => m >= 1440 ? '1 Tag vorher' : m >= 60 ? '1 Std. vorher' : m + ' Min. vorher';
+
+  function dayLabel(d) {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const x = new Date(d); x.setHours(0, 0, 0, 0);
+    const diff = Math.round((x - t) / 86400000);
+    if (diff === 0) return 'Heute';
+    if (diff === 1) return 'Morgen';
+    return dayFmt.format(d);
+  }
+
+  function render() {
+    const now = Date.now() - 2 * 60 * 60 * 1000; // keep for 2h after start
+    let list = load().filter((a) => a.start > now).sort((a, b) => a.start - b.start);
+    save(list);
+    const el = $('#list');
+    if (!list.length) {
+      el.innerHTML = '<div class="empty">Noch keine Termine. 🌿</div>';
+      return;
+    }
+    el.innerHTML = '';
+    let lastDay = '';
+    list.forEach((a) => {
+      const d = new Date(a.start);
+      const label = dayLabel(d);
+      if (label !== lastDay) {
+        const h = document.createElement('div');
+        h.className = 'day';
+        h.textContent = label;
+        el.appendChild(h);
+        lastDay = label;
+      }
+      const row = document.createElement('div');
+      row.className = 'appt';
+      row.innerHTML =
+        '<div class="time"></div>' +
+        '<div><div class="title"></div><div class="meta"></div></div>' +
+        '<div class="actions">' +
+          '<button class="icon-btn" data-act="cal" aria-label="Erneut in Kalender">📅</button>' +
+          '<button class="icon-btn" data-act="del" aria-label="Löschen">🗑️</button>' +
+        '</div>';
+      row.querySelector('.time').textContent = timeFmt.format(d);
+      row.querySelector('.title').textContent = a.title;
+      row.querySelector('.meta').textContent = (a.place ? a.place + ' · ' : '') + '🔔 ' + remText(a.reminder);
+      row.querySelector('[data-act="cal"]').onclick = () => addToCalendar(a);
+      row.querySelector('[data-act="del"]').onclick = () => {
+        if (!confirm('„' + a.title + '“ aus der Liste löschen?\n(Im Handy-Kalender bitte separat löschen.)')) return;
+        save(load().filter((x) => x.id !== a.id));
+        render();
+      };
+      el.appendChild(row);
+    });
+  }
+
+  // ---- toast ----
+  let tt;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(tt);
+    tt = setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // ---- submit ----
+  $('#form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = $('#title').value.trim();
+    const [y, mo, da] = $('#date').value.split('-').map(Number);
+    const [h, mi] = $('#time').value.split(':').map(Number);
+    const start = new Date(y, mo - 1, da, h, mi).getTime();
+    if (!title || isNaN(start)) return;
+    if (start < Date.now()) { toast('Dieser Zeitpunkt liegt in der Vergangenheit.'); return; }
+
+    const appt = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      title, place: $('#place').value.trim(), start, reminder: reminderMin,
+    };
+    save(load().concat(appt));
+    render();
+    addToCalendar(appt);
+    toast('Gespeichert ✓ Jetzt im Kalender „Hinzufügen“ tippen.');
+    $('#title').value = '';
+    $('#place').value = '';
+  });
+
+  render();
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
