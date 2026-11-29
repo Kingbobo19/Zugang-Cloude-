@@ -11,11 +11,10 @@ dann „Zum Kalender hinzufügen?“ – so kommt die Erinnerung zuverlässig, a
 Die App zeigt alle gefundenen Termine zum Prüfen an (inkl. „Im Foto gelesen: …“),
 unsichere Stellen sind gelb markiert. Danach werden alle auf einmal eingetragen.
 
-- **Ohne Schlüssel:** kostenlose Texterkennung direkt auf dem Handy (Tesseract) – gut für gedruckte Zettel.
-- **Mit Claude-API-Schlüssel** (Einstellungen in der App, Schlüssel von console.anthropic.com):
-  erkennt auch Handschrift und ganze Kalenderseiten. Kostet ein paar Cent pro Foto.
-  Der Schlüssel wird nur auf dem Handy gespeichert und direkt an Anthropic geschickt.
+Die Texterkennung (Tesseract.js, Ordner `ocr/`) läuft komplett auf dem Handy –
+kostenlos, ohne Konto, ohne fremde Server. Gut bei gedruckten Terminzetteln,
+Handschrift wird oft nicht erkannt (dann einfach im Prüf-Schritt korrigieren).
 
 ## Online stellen (GitHub Pages)
 Repository → Settings → Pages → Branch auswählen → Save.
-Danach den Link auf dem Handy öffnen und „Zum Home-Bildschirm“ wählen.
+GitHub Pages ist kostenlos. Danach den Link auf dem Handy öffnen und „Zum Home-Bildschirm“ wählen.

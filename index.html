@@ -243,15 +243,6 @@
       </ol>
     </details>
 
-    <details id="settings">
-      <summary>⚙️ Einstellungen für die Foto-Erkennung</summary>
-      <p>Ohne Schlüssel liest die App das Foto direkt auf dem Handy (kostenlos, gut bei gedruckten Terminzetteln, schwach bei Handschrift).</p>
-      <p>Mit einem <b>Claude-API-Schlüssel</b> werden auch handgeschriebene Kalender und ganze Kalenderseiten sehr gut erkannt (kostet ein paar Cent pro Foto). Den Schlüssel gibt es auf <b>console.anthropic.com</b>. Er bleibt nur auf diesem Handy gespeichert.</p>
-      <label for="apiKey">Claude-API-Schlüssel</label>
-      <input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-      <button class="btn secondary" type="button" id="saveKey">Schlüssel speichern</button>
-      <p id="keyState" class="badge"></p>
-    </details>
   </section>
 
   <!-- ================= Foto prüfen ================= -->
@@ -287,7 +278,6 @@
 <script>
 (function () {
   const KEY = 'termine.v1';
-  const KEY_API = 'termine.apikey';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   let reminderMin = 60;
@@ -301,8 +291,6 @@
     memory = list;
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
   }
-  function getApiKey() { try { return localStorage.getItem(KEY_API) || ''; } catch (e) { return ''; } }
-  function setApiKey(k) { try { k ? localStorage.setItem(KEY_API, k) : localStorage.removeItem(KEY_API); } catch (e) {} }
 
   // ---------- Hilfsfunktionen ----------
   const pad = (n) => String(n).padStart(2, '0');
@@ -459,19 +447,6 @@
     $('#place').value = '';
   });
 
-  // ---------- Einstellungen ----------
-  function showKeyState() {
-    const k = getApiKey();
-    $('#keyState').textContent = k ? '✓ Schlüssel gespeichert – Foto-Erkennung mit Claude ist aktiv.' : 'Kein Schlüssel – es wird die kostenlose Erkennung auf dem Handy benutzt.';
-    $('#apiKey').value = k;
-  }
-  $('#saveKey').onclick = () => {
-    setApiKey($('#apiKey').value.trim());
-    showKeyState();
-    toast(getApiKey() ? 'Schlüssel gespeichert ✓' : 'Schlüssel entfernt');
-  };
-  showKeyState();
-
   // =====================================================================
   //                         FOTO-ERKENNUNG
   // =====================================================================
@@ -515,128 +490,35 @@
       $('#preview').src = url;
       $('#preview').classList.remove('big');
       const dataUrl = toJpeg(img, 1600);
-      const key = getApiKey();
-      let found;
-      if (key) {
-        $('#busyText').textContent = 'Claude liest das Foto … (ca. 10–30 Sek.)';
-        found = await readWithClaude(dataUrl, key);
-      } else {
-        $('#busyText').textContent = 'Lese das Foto auf dem Handy … (beim ersten Mal etwas länger)';
-        found = await readWithTesseract(dataUrl);
-      }
-      showResults(found, key ? 'claude' : 'local');
+      $('#busyText').textContent = 'Lese das Foto … (beim ersten Mal etwas länger)';
+      const found = await readWithTesseract(dataUrl);
+      showResults(found, 'local');
     } catch (err) {
       console.error(err);
       showResults([], 'error', err.message || String(err));
     }
   });
 
-  // ---------- Erkennung mit Claude (sehr gut, auch Handschrift) ----------
-  const SCHEMA = {
-    type: 'object',
-    properties: {
-      termine: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            titel: { type: 'string', description: 'Name des Termins, so wie er im Bild steht (Rechtschreibung nur bei eindeutigen Lesefehlern korrigiert)' },
-            datum: { type: 'string', description: 'YYYY-MM-DD' },
-            uhrzeit: { type: 'string', description: 'HH:MM (24h) oder leer, wenn keine Uhrzeit erkennbar' },
-            ort: { type: 'string', description: 'Ort/Adresse/Praxis oder leer' },
-            original_text: { type: 'string', description: 'Exakt die Zeichen, die im Bild für diesen Termin stehen, buchstabengetreu' },
-            unsicher: { type: 'boolean', description: 'true, wenn Name, Datum oder Uhrzeit schwer lesbar oder geraten ist' },
-            hinweis: { type: 'string', description: 'Kurz auf Deutsch, was unsicher ist, sonst leer' }
-          },
-          required: ['titel', 'datum', 'uhrzeit', 'ort', 'original_text', 'unsicher', 'hinweis'],
-          additionalProperties: false
-        }
-      }
-    },
-    required: ['termine'],
-    additionalProperties: false
-  };
-
-  let sdkPromise;
-  function loadSdk() {
-    sdkPromise = sdkPromise || import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.8.0/+esm');
-    return sdkPromise;
-  }
-
-  async function readWithClaude(dataUrl, apiKey) {
-    const mod = await loadSdk();
-    const Anthropic = mod.default || mod.Anthropic;
-    // Der Schlüssel bleibt auf dem Handy und geht nur direkt an Anthropic.
-    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
-    const now = new Date();
-    const wd = new Intl.DateTimeFormat('de-DE', { weekday: 'long' }).format(now);
-    const prompt =
-      'Auf dem Foto ist ein Kalender, eine Kalenderseite, ein Terminzettel, eine Terminkarte (z. B. vom Arzt) oder eine Nachricht mit Terminen. ' +
-      'Finde ALLE Termine und gib sie zurück.\n' +
-      'Heute ist ' + wd + ', der ' + isoDate(now) + '. Wenn kein Jahr dasteht, nimm das nächste passende Datum ab heute. ' +
-      'Wenn nur ein Wochentag in einer Kalenderwoche steht, leite das Datum aus der Kalenderseite ab.\n' +
-      'Regeln:\n' +
-      '- titel: der Name des Termins so, wie er geschrieben steht. Erfinde nichts. Korrigiere nur eindeutige Lesefehler.\n' +
-      '- original_text: buchstabengetreu, was im Bild steht – damit der Mensch prüfen kann, ob du richtig gelesen hast.\n' +
-      '- unsicher = true, wenn Handschrift unklar ist, Datum oder Uhrzeit fehlen oder du etwas ableiten musstest. Erkläre es in hinweis.\n' +
-      '- Feiertage, Geburtstage ohne Uhrzeit und vorgedruckte Kalendertexte sind nur dann Termine, wenn jemand sie eingetragen hat.\n' +
-      '- Wenn keine Termine zu sehen sind, gib eine leere Liste zurück.';
-
-    let response;
-    try {
-      response = await client.beta.messages.create({
-        model: 'claude-opus-5-5',
-        max_tokens: 16000,
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: dataUrl.split(',')[1] } },
-            { type: 'text', text: prompt }
-          ]
-        }]
-      });
-    } catch (err) {
-      if (err instanceof Anthropic.AuthenticationError) throw new Error('Der API-Schlüssel stimmt nicht. Bitte in den Einstellungen prüfen.');
-      if (err instanceof Anthropic.PermissionDeniedError) throw new Error('Der API-Schlüssel hat keine Berechtigung (Guthaben aufgeladen?).');
-      if (err instanceof Anthropic.RateLimitError) throw new Error('Gerade zu viele Anfragen – bitte in einer Minute nochmal versuchen.');
-      if (err instanceof Anthropic.APIConnectionError) throw new Error('Keine Internetverbindung zu Claude.');
-      if (err instanceof Anthropic.APIError) throw new Error('Claude-Fehler: ' + (err.message || err.status));
-      throw err;
-    }
-    if (response.stop_reason === 'refusal') throw new Error('Das Foto konnte nicht ausgewertet werden.');
-    if (response.stop_reason === 'max_tokens') throw new Error('Zu viele Termine auf einmal – bitte einen kleineren Ausschnitt fotografieren.');
-    const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
-    const data = JSON.parse(text);
-    return (data.termine || []).map((t) => ({
-      title: (t.titel || '').trim(),
-      date: t.datum || '',
-      time: t.uhrzeit || '',
-      place: (t.ort || '').trim(),
-      original: (t.original_text || '').trim(),
-      unsure: !!t.unsicher || !t.uhrzeit || !t.datum,
-      note: (t.hinweis || '').trim()
-    }));
-  }
-
-  // ---------- Kostenlose Erkennung direkt auf dem Handy ----------
+  // ---------- Texterkennung direkt auf dem Handy (kostenlos, alles lokal) ----------
   let tessPromise;
   function loadTesseract() {
     tessPromise = tessPromise || new Promise((resolve, reject) => {
       if (window.Tesseract) return resolve(window.Tesseract);
       const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+      s.src = 'ocr/tesseract.min.js';
       s.onload = () => resolve(window.Tesseract);
-      s.onerror = () => { tessPromise = null; reject(new Error('Die Texterkennung konnte nicht geladen werden (Internet?).')); };
+      s.onerror = () => { tessPromise = null; reject(new Error('Die Texterkennung konnte nicht geladen werden.')); };
       document.head.appendChild(s);
     });
     return tessPromise;
   }
   async function readWithTesseract(dataUrl) {
     const T = await loadTesseract();
+    const base = new URL('ocr/', location.href).href;
     const result = await T.recognize(dataUrl, 'deu', {
+      workerPath: base + 'worker.min.js',
+      corePath: base + 'core',
+      langPath: base + 'lang',
       logger: (m) => {
         if (m.status === 'recognizing text') $('#busyText').textContent = 'Lese Text … ' + Math.round(m.progress * 100) + ' %';
       }
@@ -762,7 +644,7 @@
       const p = document.createElement('p');
       p.className = 'hint';
       p.textContent = mode === 'local'
-        ? 'Die kostenlose Erkennung hat nichts gefunden. Tipp: Gerade und hell fotografieren – oder in den Einstellungen einen Claude-Schlüssel eintragen (erkennt auch Handschrift). Du kannst den Termin auch unten selbst hinzufügen.'
+        ? 'Im Foto wurde kein Termin gefunden. Tipp: Gerade, hell und nah fotografieren (Handschrift wird oft nicht erkannt). Du kannst den Termin auch unten selbst hinzufügen – das Foto bleibt oben zum Abschreiben.'
         : 'Du kannst den Termin unten selbst hinzufügen – das Foto bleibt oben zum Abschreiben.';
       list.appendChild(p);
     } else {
