@@ -72,7 +72,8 @@
   .d.sel .dot { background: #fff; }
 
   /* ---------- Buttons ---------- */
-  .actions-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 4px; }
+  .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .actions-row .btn { font-size: 16px; padding: 14px 8px; }
   .btn {
     display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
     font: inherit; font-size: 18px; font-weight: 700;
@@ -197,11 +198,12 @@
       <div class="grid" id="calGrid"></div>
     </div>
 
+    <button class="btn" id="newBtn">＋ Neuer Termin</button>
     <div class="actions-row">
-      <button class="btn" id="newBtn">＋ Neuer Termin</button>
-      <label class="btn light" for="cameraInput">📷 Foto</label>
+      <label class="btn light" for="cameraInput">📷 Foto machen</label>
+      <label class="btn light" for="photoInput">🖼️ Aus Galerie</label>
     </div>
-    <label class="link" for="photoInput">oder Foto aus der Galerie wählen</label>
+    <p class="hint" style="text-align:center;margin-top:8px">Terminzettel oder Kalenderseite – auch Fotos von früher</p>
     <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
     <input id="photoInput" type="file" accept="image/*" hidden>
 
@@ -297,7 +299,7 @@
   <div class="slide" data-slide="2" hidden>
     <div class="big">📷</div>
     <h2>Oder einfach fotografieren</h2>
-    <p>Terminzettel vom Arzt oder Friseur? Tippe auf <b>„Foto“</b> und fotografiere ihn. Die App liest die Termine – du prüfst nur noch kurz, ob alles stimmt.</p>
+    <p>Terminzettel vom Arzt oder Friseur? Tippe auf <b>„Foto machen“</b> – oder nimm ein Bild <b>„Aus Galerie“</b>, wenn du es schon fotografiert hast. Die App liest die Termine – du prüfst nur noch kurz, ob alles stimmt.</p>
   </div>
   <div class="slide" data-slide="3" hidden>
     <div class="big">🔔</div>
@@ -631,8 +633,17 @@
       $('#preview').src = url;
       $('#preview').classList.remove('big');
       const dataUrl = toJpeg(img, 1600);
-      $('#busyText').textContent = 'Lese das Foto … (beim ersten Mal etwas länger)';
-      showResults(await readWithTesseract(dataUrl), 'local');
+      const reader = nativeReader();
+      let text;
+      if (reader) {
+        $('#busyText').textContent = 'Lese das Foto …';
+        const res = await withTimeout(reader.read({ image: dataUrl.split(',')[1] }), 60000);
+        text = res.text || '';
+      } else {
+        $('#busyText').textContent = 'Lade die Texterkennung …';
+        text = await withTimeout(readWithTesseract(dataUrl), 120000);
+      }
+      showResults(parseGermanText(text), 'local');
     } catch (err) {
       console.error(err);
       showResults([], 'error', err.message || String(err));
@@ -640,6 +651,20 @@
   }
   $('#photoInput').addEventListener('change', onPhoto);
   $('#cameraInput').addEventListener('change', onPhoto);
+
+  function nativeReader() {
+    if (!isNative) return null;
+    const C = window.Capacitor;
+    if (C.Plugins && C.Plugins.TextReader) return C.Plugins.TextReader;
+    if (C.registerPlugin) return C.registerPlugin('TextReader');
+    return null;
+  }
+  function withTimeout(promise, ms) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('Das Lesen hat zu lange gedauert. Du kannst die Termine unten selbst eintragen – das Foto bleibt oben zum Abschreiben.')), ms);
+      promise.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+    });
+  }
 
   let tessPromise;
   function loadTesseract() {
@@ -660,11 +685,14 @@
       workerPath: base + 'worker.min.js',
       corePath: base + 'core',
       langPath: base + 'lang',
+      workerBlobURL: false,
       logger: (m) => {
         if (m.status === 'recognizing text') $('#busyText').textContent = 'Lese Text … ' + Math.round(m.progress * 100) + ' %';
+        else if (/language/.test(m.status)) $('#busyText').textContent = 'Lade Sprachdaten …';
+        else if (/initializ/.test(m.status)) $('#busyText').textContent = 'Starte Texterkennung …';
       }
     });
-    return parseGermanText(result.data.text || '');
+    return result.data.text || '';
   }
 
   const MONTHS = { jan: 1, feb: 2, mär: 3, maer: 3, mar: 3, apr: 4, mai: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, nov: 11, dez: 12 };
@@ -685,7 +713,7 @@
     return null;
   }
   function findTime(line) {
-    const m = line.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)(?!\.\d)\s*(?:uhr|h\b)?/i) || line.match(/\b([01]?\d|2[0-3])\s*uhr\b/i);
+    const m = line.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)(?!\.\d)\s*(?:uhr|h\b)?/i) || line.match(/\b([01]?\d|2[0-3])\s*(?:uhr\b|h\b)/i);
     if (!m) return null;
     return { hhmm: pad(+m[1]) + ':' + (m[2] && /^\d\d$/.test(m[2]) ? m[2] : '00'), raw: m[0] };
   }
@@ -695,12 +723,50 @@
       .replace(/[|_~•·–—\-:,;]+/g, ' ')
       .replace(/\s+/g, ' ').trim();
   }
+  const MONTH_NAMES = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
+  function findMonthHeading(line) {
+    const l = line.toLowerCase().replace('maerz', 'märz');
+    for (let i = 0; i < 12; i++) {
+      const m = l.match(new RegExp('\\b' + MONTH_NAMES[i] + '\\b(?:\\s+(\\d{4}))?'));
+      if (m) return { month: i + 1, year: m[1] ? Number(m[1]) : null };
+    }
+    return null;
+  }
+  function calendarRowDate(line, cal) {
+    // z. B. "10 Mo  Friseur 15h" oder "Mo 10 Friseur"
+    const m = line.match(/^\s*(?:(?:mo|di|mi|do|fr|sa|so)[a-z]*\.?\s*)?(\d{1,2})\b(?![.:]\d)\.?\s*(?:(?:mo|di|mi|do|fr|sa|so)[a-z]*\.?)?/i);
+    if (!m) return null;
+    const day = Number(m[1]);
+    if (day < 1 || day > 31) return null;
+    let y = cal.year;
+    if (!y) {
+      const now = new Date();
+      y = now.getFullYear();
+      if (cal.month < now.getMonth() + 1 - 1) y += 1; // Monat schon vorbei -> nächstes Jahr
+    }
+    const d = new Date(y, cal.month - 1, day);
+    if (d.getMonth() !== cal.month - 1) return null;
+    return { iso: isoDate(d), raw: m[0] };
+  }
   function parseGermanText(text) {
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const out = [];
     let curDate = '';
+    let cal = null;
     for (let i = 0; i < lines.length; i++) {
       let line = lines[i];
+      const heading = findMonthHeading(line);
+      if (heading && !/\d{1,2}[.:]\d/.test(line)) { cal = heading; continue; }
+      if (cal) {
+        const r = calendarRowDate(line, cal);
+        if (r) {
+          const rest = line.replace(r.raw, ' ');
+          const t = findTime(rest);
+          const title = cleanTitle(t ? rest.replace(t.raw, ' ') : rest);
+          if (title.length >= 2) out.push({ title, date: r.iso, time: t ? t.hhmm : '', place: '', original: line, unsure: true, note: '' });
+          continue;
+        }
+      }
       const d = findDate(line);
       if (d) { curDate = d.iso; line = line.replace(d.raw, ' '); }
       const t = findTime(line);
