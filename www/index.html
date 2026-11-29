@@ -252,6 +252,7 @@
         <button type="button" class="chip" data-min="15">15 Min. vorher</button>
         <button type="button" class="chip" data-min="60">1 Std. vorher</button>
         <button type="button" class="chip" data-min="1440">1 Tag vorher</button>
+          <button type="button" class="chip" data-min="0">🔕 Keine</button>
       </div>
       <button class="btn" type="submit" style="margin-top:22px">Speichern 💗</button>
     </form>
@@ -305,6 +306,7 @@
           <button type="button" class="chip" data-min="15">15 Min. vorher</button>
           <button type="button" class="chip" data-min="60">1 Std. vorher</button>
           <button type="button" class="chip" data-min="1440">1 Tag vorher</button>
+          <button type="button" class="chip" data-min="0">🔕 Keine</button>
         </div>
       </div>
 
@@ -451,7 +453,7 @@
   const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
   const monthFmt = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
-  const remText = (m) => m >= 1440 ? '1 Tag vorher' : m >= 60 ? '1 Std. vorher' : m + ' Min. vorher';
+  const remText = (m) => !m ? 'ohne Erinnerung' : m >= 1440 ? '1 Tag vorher' : m >= 60 ? '1 Std. vorher' : m + ' Min. vorher';
   const remSoon = (m) => m >= 1440 ? 'morgen' : m >= 60 ? 'in 1 Stunde' : 'in ' + m + ' Minuten';
   const possessive = (n) => /[sxzß]$/i.test(n) ? n + '’' : n + 's';
 
@@ -503,7 +505,9 @@
   }
   $$('[data-reminder]').forEach((g) => g.addEventListener('click', (e) => {
     const b = e.target.closest('.chip');
-    if (b) setReminder(Number(b.dataset.min));
+    if (!b) return;
+    const min = Number(b.dataset.min);
+    setReminder(min !== 0 && min === reminderMin ? 0 : min);
   }));
   setReminder(60);
 
@@ -518,6 +522,8 @@
   }
   async function scheduleReminders(appts) {
     if (!LN) return;
+    appts = appts.filter((a) => a.reminder > 0);
+    if (!appts.length) return;
     if (!(await ensureNotifyPermission())) {
       toast('⚠️ Bitte Benachrichtigungen für „Jasmin Kalender“ erlauben, sonst kommt keine Erinnerung.', 6000);
       return;
@@ -560,7 +566,8 @@
       lines.push('BEGIN:VEVENT', 'UID:' + a.id + '@jasmin-kalender', 'DTSTAMP:' + utcStamp(new Date()),
         'DTSTART:' + utcStamp(start), 'DTEND:' + utcStamp(end), 'SUMMARY:' + esc(a.title));
       if (a.place) lines.push('LOCATION:' + esc(a.place));
-      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc('Erinnerung: ' + a.title), 'TRIGGER:-PT' + a.reminder + 'M', 'END:VALARM', 'END:VEVENT');
+      if (a.reminder > 0) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc('Erinnerung: ' + a.title), 'TRIGGER:-PT' + a.reminder + 'M', 'END:VALARM');
+      lines.push('END:VEVENT');
     });
     lines.push('END:VCALENDAR');
     return lines.join('\r\n') + '\r\n';
@@ -687,7 +694,7 @@
         row.querySelector('.time').textContent = timeFmt.format(d);
         row.querySelector('.title').textContent = a.title;
         if (a.mine) {
-          row.querySelector('.meta').textContent = (a.place ? a.place + ' · ' : '') + '🔔 ' + remText(a.reminder);
+          row.querySelector('.meta').textContent = (a.place ? a.place + ' · ' : '') + (a.reminder > 0 ? '🔔 ' : '🔕 ') + remText(a.reminder);
           const del = document.createElement('button');
           del.className = 'icon-btn';
           del.setAttribute('aria-label', 'Löschen');
@@ -751,7 +758,7 @@
     $('#time').value = hhmm(d);
     $('#title').value = a.title;
     $('#place').value = a.place || '';
-    setReminder(a.reminder || 60);
+    setReminder(a.reminder ?? 60);
     show('add');
   }
   $('#deleteBtn').onclick = () => {
@@ -781,7 +788,7 @@
     selectedDay = null;
     renderAll();
     show('home');
-    toast(isNative ? 'Gespeichert 💗 Du wirst ' + remText(reminderMin) + ' erinnert.' : 'Gespeichert 💗 Jetzt im Kalender „Hinzufügen“ tippen.');
+    toast(!reminderMin ? 'Gespeichert 💗 (ohne Erinnerung)' : isNative ? 'Gespeichert 💗 Du wirst ' + remText(reminderMin) + ' erinnert.' : 'Gespeichert 💗 Jetzt im Kalender „Hinzufügen“ tippen.');
     editingId = null;
   });
 
@@ -1113,7 +1120,7 @@
     show('home');
     resetInputs();
     $('#pasteText').value = '';
-    toast((appts.length === 1 ? 'Termin' : appts.length + ' Termine') + ' gespeichert 💗 ' + (isNative ? 'Erinnerung ' + remText(reminderMin) + '.' : 'Jetzt im Kalender „Hinzufügen“ tippen.'), 5000);
+    toast((appts.length === 1 ? 'Termin' : appts.length + ' Termine') + ' gespeichert 💗 ' + (!reminderMin ? '(ohne Erinnerung)' : isNative ? 'Erinnerung ' + remText(reminderMin) + '.' : 'Jetzt im Kalender „Hinzufügen“ tippen.'), 5000);
   };
 
   // =====================================================================
