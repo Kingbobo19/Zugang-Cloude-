@@ -1,20 +1,27 @@
-# Meine Termine
+# Meine Termine – Android-App
 
-Einfache Kalender-App fürs Handy: Termin eintragen → der Handy-Kalender erinnert
-(15 Min., 1 Std. oder 1 Tag vorher, Standard: 1 Std.).
+Einfache, kostenlose Kalender-App fürs Android-Handy:
 
-Beim Speichern wird eine Kalenderdatei (.ics) mit Erinnerung erzeugt. Das Handy fragt
-dann „Zum Kalender hinzufügen?“ – so kommt die Erinnerung zuverlässig, auch wenn die App zu ist.
+- Termin eintragen (Was, Datum, Uhrzeit, Ort)
+- **Erinnerung als Benachrichtigung** 15 Min., 1 Std. (Standard) oder 1 Tag vorher – auch wenn die App zu ist und nach einem Neustart
+- **Termine per Foto**: Terminzettel oder Kalenderseite fotografieren → Termine werden erkannt →
+  zum Prüfen angezeigt („Im Foto gelesen: …“, unsichere gelb markiert) → alle auf einmal eintragen
+- Alles läuft nur auf dem Handy: keine Kosten, kein Konto, keine fremden Server
 
-## Termine per Foto
-„📷 Foto von Termin(en) machen“ → Foto von Terminzettel, Kalenderseite oder Nachricht.
-Die App zeigt alle gefundenen Termine zum Prüfen an (inkl. „Im Foto gelesen: …“),
-unsichere Stellen sind gelb markiert. Danach werden alle auf einmal eingetragen.
+## App installieren
+1. Auf dem Handy die Seite **Releases** dieses Repositories öffnen:
+   https://github.com/Kingbobo19/Zugang-Cloude-/releases/latest
+2. **MeineTermine.apk** antippen → herunterladen → öffnen → „Installieren“.
+3. Beim ersten Mal fragt Android, ob Apps aus dieser Quelle installiert werden dürfen → erlauben.
+4. App öffnen → Benachrichtigungen erlauben.
 
-Die Texterkennung (Tesseract.js, Ordner `ocr/`) läuft komplett auf dem Handy –
-kostenlos, ohne Konto, ohne fremde Server. Gut bei gedruckten Terminzetteln,
-Handschrift wird oft nicht erkannt (dann einfach im Prüf-Schritt korrigieren).
+Neue Version: genauso installieren – sie ersetzt die alte, Termine bleiben erhalten.
 
-## Online stellen (GitHub Pages)
-Repository → Settings → Pages → Branch auswählen → Save.
-GitHub Pages ist kostenlos. Danach den Link auf dem Handy öffnen und „Zum Home-Bildschirm“ wählen.
+## Aufbau
+- `www/` – die App selbst (HTML/JS), Texterkennung in `www/ocr/` (Tesseract.js, läuft offline)
+- `android/` – Android-Hülle (Capacitor) mit Benachrichtigungen
+- `.github/workflows/android-apk.yml` – baut bei jedem Push automatisch die APK und stellt sie unter Releases bereit
+
+Hinweis: Der Signatur-Schlüssel (`android/app/meine-termine.keystore`) liegt bewusst im Repository,
+damit jeder Build Updates über die alte Version installieren kann. Für eine private App ist das in Ordnung,
+für den Play Store sollte er stattdessen als GitHub-Secret hinterlegt werden.

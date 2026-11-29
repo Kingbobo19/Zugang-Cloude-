@@ -1,0 +1,18 @@
+{
+  "name": "meine-termine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kalender-App für Android: Termine eintragen, per Foto erkennen, Erinnerung vorher.",
+  "scripts": {
+    "sync": "cap sync android",
+    "apk": "cap sync android && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/local-notifications": "8.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

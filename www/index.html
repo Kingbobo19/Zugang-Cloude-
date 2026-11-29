@@ -198,7 +198,9 @@
 
   <!-- ================= Startansicht ================= -->
   <section id="home">
-    <label class="btn photo" for="photoInput"><span>📷</span> Foto von Termin(en) machen</label>
+    <label class="btn photo" for="cameraInput"><span>📷</span> Termin fotografieren</label>
+    <label class="btn photo" for="photoInput" style="margin-top:10px;font-size:16px;padding:12px"><span style="font-size:20px">🖼️</span> Foto aus der Galerie</label>
+    <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
     <input id="photoInput" type="file" accept="image/*" hidden>
     <p class="or">oder von Hand eintragen:</p>
 
@@ -230,12 +232,12 @@
       <button class="btn" type="submit">Termin speichern</button>
     </form>
 
-    <p class="hint">Nach dem Speichern öffnet sich dein Handy-Kalender. Einfach auf <b>„Hinzufügen“</b> tippen – dann kommt die Erinnerung zuverlässig, auch wenn diese Seite zu ist.</p>
+    <p class="hint" id="hint">Nach dem Speichern öffnet sich dein Handy-Kalender. Einfach auf <b>„Hinzufügen“</b> tippen – dann kommt die Erinnerung zuverlässig, auch wenn diese Seite zu ist.</p>
 
     <h2>Kommende Termine</h2>
     <div id="list"></div>
 
-    <details>
+    <details id="installTip">
       <summary>Als App auf den Startbildschirm legen</summary>
       <ol>
         <li><b>iPhone (Safari):</b> Teilen-Symbol □↑ antippen → „Zum Home-Bildschirm“.</li>
@@ -281,6 +283,8 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   let reminderMin = 60;
+  const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const LN = isNative && window.Capacitor.Plugins ? window.Capacitor.Plugins.LocalNotifications : null;
 
   // ---------- Speicher (nur auf diesem Handy) ----------
   let memory = [];
@@ -306,6 +310,53 @@
     return new Date(y, mo - 1, da, h, mi).getTime();
   }
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const newNid = () => 1 + Math.floor(Math.random() * 2000000000);
+
+  // ---------- Android: Erinnerung als Handy-Benachrichtigung ----------
+  const remSoon = (m) => m >= 1440 ? 'morgen' : m >= 60 ? 'in 1 Stunde' : 'in ' + m + ' Minuten';
+  async function ensureNotifyPermission() {
+    if (!LN) return false;
+    try {
+      let p = await LN.checkPermissions();
+      if (p.display !== 'granted') p = await LN.requestPermissions();
+      return p.display === 'granted';
+    } catch (e) { return false; }
+  }
+  async function scheduleReminders(appts) {
+    if (!LN) return;
+    if (!(await ensureNotifyPermission())) {
+      toast('⚠️ Bitte Benachrichtigungen für „Meine Termine“ erlauben, sonst kommt keine Erinnerung.', 6000);
+      return;
+    }
+    const now = Date.now();
+    const list = [];
+    appts.forEach((a) => {
+      if (a.start <= now) return;
+      let at = a.start - a.reminder * 60000;
+      if (at < now + 5000) at = now + 5000;
+      const tf = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(new Date(a.start));
+      list.push({
+        id: a.nid,
+        title: '🔔 ' + a.title,
+        body: remSoon(a.reminder) + ' um ' + tf + ' Uhr' + (a.place ? ' · ' + a.place : ''),
+        schedule: { at: new Date(at), allowWhileIdle: true },
+        smallIcon: 'ic_stat_notify',
+        iconColor: '#c2410c'
+      });
+    });
+    if (list.length) {
+      try { await LN.schedule({ notifications: list }); }
+      catch (e) { toast('⚠️ Erinnerung konnte nicht gestellt werden: ' + (e.message || e), 6000); }
+    }
+  }
+  function cancelReminder(a) {
+    if (LN && a.nid) LN.cancel({ notifications: [{ id: a.nid }] }).catch(() => {});
+  }
+  // Auf Android: Erinnerung per Benachrichtigung, sonst Kalenderdatei
+  function deliver(appts) {
+    if (isNative) return scheduleReminders(appts);
+    addToCalendar(appts);
+  }
 
   // ---------- Erinnerungs-Auswahl (beide Stellen synchron) ----------
   function setReminder(min) {
@@ -412,9 +463,11 @@
       row.querySelector('.time').textContent = timeFmt.format(d);
       row.querySelector('.title').textContent = a.title;
       row.querySelector('.meta').textContent = (a.place ? a.place + ' · ' : '') + '🔔 ' + remText(a.reminder);
-      row.querySelector('[data-act="cal"]').onclick = () => addToCalendar(a);
+      if (isNative) row.querySelector('[data-act="cal"]').remove();
+      else row.querySelector('[data-act="cal"]').onclick = () => addToCalendar(a);
       row.querySelector('[data-act="del"]').onclick = () => {
-        if (!confirm('„' + a.title + '“ aus der Liste löschen?\n(Im Handy-Kalender bitte separat löschen.)')) return;
+        if (!confirm(isNative ? '„' + a.title + '“ löschen?' : '„' + a.title + '“ aus der Liste löschen?\n(Im Handy-Kalender bitte separat löschen.)')) return;
+        cancelReminder(a);
         save(load().filter((x) => x.id !== a.id));
         render();
       };
@@ -438,11 +491,11 @@
     const start = toStart($('#date').value, $('#time').value);
     if (!title || isNaN(start)) return;
     if (start < Date.now()) { toast('Dieser Zeitpunkt liegt in der Vergangenheit.'); return; }
-    const appt = { id: newId(), title, place: $('#place').value.trim(), start, reminder: reminderMin };
+    const appt = { id: newId(), nid: newNid(), title, place: $('#place').value.trim(), start, reminder: reminderMin };
     save(load().concat(appt));
     render();
-    addToCalendar(appt);
-    toast('Gespeichert ✓ Jetzt im Kalender „Hinzufügen“ tippen.');
+    deliver([appt]);
+    toast(isNative ? 'Gespeichert ✓ Du wirst ' + remText(reminderMin) + ' erinnert.' : 'Gespeichert ✓ Jetzt im Kalender „Hinzufügen“ tippen.');
     $('#title').value = '';
     $('#place').value = '';
   });
@@ -457,7 +510,7 @@
   }
 
   $('#preview').onclick = () => $('#preview').classList.toggle('big');
-  $('#cancelReview').onclick = () => { show('home'); $('#photoInput').value = ''; };
+  $('#cancelReview').onclick = () => { show('home'); resetInputs(); };
 
   // Foto verkleinern (schneller, günstiger) und als JPEG liefern
   function loadImage(file) {
@@ -478,7 +531,7 @@
     return c.toDataURL('image/jpeg', 0.88);
   }
 
-  $('#photoInput').addEventListener('change', async (e) => {
+  async function onPhoto(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     show('review');
@@ -497,7 +550,10 @@
       console.error(err);
       showResults([], 'error', err.message || String(err));
     }
-  });
+  }
+  $('#photoInput').addEventListener('change', onPhoto);
+  $('#cameraInput').addEventListener('change', onPhoto);
+  const resetInputs = () => { $('#photoInput').value = ''; $('#cameraInput').value = ''; };
 
   // ---------- Texterkennung direkt auf dem Handy (kostenlos, alles lokal) ----------
   let tessPromise;
@@ -681,7 +737,7 @@
       if (!get('date').value) { get('date').classList.add('missing'); bad = bad || c; }
       if (!get('time').value) { get('time').classList.add('missing'); bad = bad || c; }
       if (title && !isNaN(start)) {
-        appts.push({ id: newId(), title, place: get('place').value.trim(), start, reminder: reminderMin, past: start < Date.now() });
+        appts.push({ id: newId(), nid: newNid(), title, place: get('place').value.trim(), start, reminder: reminderMin, past: start < Date.now() });
       }
     });
     if (bad) { bad.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('Bitte die gelb markierten Felder ausfüllen.'); return; }
@@ -690,15 +746,21 @@
     appts.forEach((a) => delete a.past);
     save(load().concat(appts));
     render();
-    addToCalendar(appts);
+    deliver(appts);
     show('home');
-    $('#photoInput').value = '';
-    toast((appts.length === 1 ? 'Termin' : appts.length + ' Termine') + ' gespeichert ✓ Jetzt im Kalender „Hinzufügen“ tippen.', 5000);
+    resetInputs();
+    toast((appts.length === 1 ? 'Termin' : appts.length + ' Termine') + ' gespeichert ✓ ' + (isNative ? 'Erinnerung ' + remText(reminderMin) + '.' : 'Jetzt im Kalender „Hinzufügen“ tippen.'), 5000);
   };
+
+  if (isNative) {
+    $('#hint').innerHTML = 'Die App erinnert dich mit einer <b>Benachrichtigung</b> – auch wenn sie geschlossen ist.';
+    $('#installTip').remove();
+    ensureNotifyPermission();
+  }
 
   render();
 
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  if (!isNative && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 })();

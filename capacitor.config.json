@@ -1,0 +1,11 @@
+{
+  "appId": "de.meinetermine.app",
+  "appName": "Meine Termine",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_notify",
+      "iconColor": "#c2410c"
+    }
+  }
+}
