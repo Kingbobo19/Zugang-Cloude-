@@ -1,11 +1,11 @@
 {
   "appId": "de.meinetermine.app",
-  "appName": "Meine Termine",
+  "appName": "Jasmin Kalender",
   "webDir": "www",
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_notify",
-      "iconColor": "#c2410c"
+      "iconColor": "#e84a8a"
     }
   }
 }

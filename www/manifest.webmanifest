@@ -1,10 +1,10 @@
 {
-  "name": "Meine Termine",
-  "short_name": "Termine",
+  "name": "Jasmin Kalender",
+  "short_name": "Jasmin Kalender",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#fdf8f3",
-  "theme_color": "#c2410c",
+  "background_color": "#fff6fa",
+  "theme_color": "#e84a8a",
   "lang": "de",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

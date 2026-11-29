@@ -3,210 +3,225 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meine Termine</title>
-<meta name="theme-color" content="#c2410c">
+<title>Jasmin Kalender</title>
+<meta name="theme-color" content="#e84a8a">
+<meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Termine">
+<meta name="apple-mobile-web-app-title" content="Jasmin Kalender">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
   :root {
-    --bg: #fdf8f3;
+    --bg: #fff6fa;
     --card: #ffffff;
-    --text: #2b2118;
-    --muted: #7a6a5c;
-    --line: #eadfd3;
-    --accent: #c2410c;
-    --accent-soft: #fde7d9;
+    --text: #3d2633;
+    --muted: #a0798c;
+    --line: #f6d7e5;
+    --pink: #e84a8a;
+    --pink-dark: #c2306d;
+    --pink-soft: #fde6f0;
+    --pink-softer: #fff0f6;
     --warn: #b45309;
     --warn-soft: #fef3c7;
-    --ok: #15803d;
-    --radius: 18px;
+    --shadow: 0 6px 24px rgba(232, 74, 138, 0.12);
+    --radius: 22px;
+    color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #1a1511; --card: #251e18; --text: #f5ece3; --muted: #b3a393;
-      --line: #3a2f26; --accent: #fb923c; --accent-soft: #3d2516;
-      --warn: #fbbf24; --warn-soft: #3a2c10; --ok: #4ade80;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #1a1511; --card: #251e18; --text: #f5ece3; --muted: #b3a393;
-    --line: #3a2f26; --accent: #fb923c; --accent-soft: #3d2516;
-    --warn: #fbbf24; --warn-soft: #3a2c10; --ok: #4ade80;
-  }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
   body {
     background: var(--bg);
     color: var(--text);
-    font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font: 17px/1.45 ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     padding: env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom));
   }
   main { max-width: 520px; margin: 0 auto; }
-  header { padding: 24px 4px 12px; }
-  h1 { font-size: 30px; margin: 0; letter-spacing: -0.02em; }
-  header p { margin: 4px 0 0; color: var(--muted); }
   [hidden] { display: none !important; }
+
+  header { padding: 22px 4px 8px; display: flex; align-items: center; gap: 12px; }
+  header img { width: 46px; height: 46px; border-radius: 14px; box-shadow: var(--shadow); }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; color: var(--pink-dark); }
+  header p { margin: 0; color: var(--muted); font-size: 15px; }
 
   .card {
     background: var(--card);
-    border: 1px solid var(--line);
     border-radius: var(--radius);
     padding: 18px;
     margin: 14px 0;
+    box-shadow: var(--shadow);
   }
-  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+
+  /* ---------- Monatsübersicht ---------- */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head b { font-size: 19px; }
+  .nav {
+    width: 42px; height: 42px; border-radius: 50%; border: 0;
+    background: var(--pink-softer); color: var(--pink-dark); font-size: 22px; cursor: pointer;
+  }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .wd { font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  .d {
+    position: relative; aspect-ratio: 1; border: 0; background: transparent; border-radius: 50%;
+    font: inherit; font-size: 16px; color: var(--text); cursor: pointer; padding: 0;
+  }
+  .d.other { color: #d7c0cb; }
+  .d.today { color: var(--pink-dark); font-weight: 800; box-shadow: inset 0 0 0 2px var(--pink); }
+  .d.sel { background: var(--pink); color: #fff; font-weight: 800; box-shadow: none; }
+  .d .dot { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: 6px; height: 6px; border-radius: 50%; background: var(--pink); }
+  .d.sel .dot { background: #fff; }
+
+  /* ---------- Buttons ---------- */
+  .actions-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 4px; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    font: inherit; font-size: 18px; font-weight: 700;
+    padding: 16px; border: 0; border-radius: 18px;
+    background: linear-gradient(135deg, #f06aa0, var(--pink-dark)); color: #fff;
+    cursor: pointer; text-align: center; box-shadow: 0 6px 18px rgba(194, 48, 109, 0.28);
+  }
+  .btn:active { transform: scale(0.98); }
+  label.btn { margin: 0; }
+  .btn.light { background: var(--card); color: var(--pink-dark); box-shadow: var(--shadow); }
+  .btn.ghost { background: transparent; color: var(--pink-dark); box-shadow: none; border: 1.5px solid var(--line); font-size: 16px; padding: 13px; margin-top: 10px; }
+  .link { display: block; text-align: center; color: var(--pink-dark); font-weight: 600; font-size: 15px; margin: 12px 0 0; background: none; border: 0; font-family: inherit; cursor: pointer; width: 100%; }
+
+  /* ---------- Liste ---------- */
+  .list-head { display: flex; align-items: baseline; justify-content: space-between; margin: 24px 4px 4px; }
+  .list-head h2 { font-size: 20px; margin: 0; }
+  .empty { color: var(--muted); text-align: center; padding: 26px 8px; }
+  .empty span { font-size: 36px; display: block; margin-bottom: 6px; }
+  .day { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 4px 6px; }
+  .appt {
+    display: grid; grid-template-columns: 62px 1fr auto; gap: 12px; align-items: center;
+    background: var(--card); border-radius: 18px; padding: 12px 8px 12px 0; margin: 8px 0;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .appt .time {
+    font-weight: 800; font-size: 17px; color: var(--pink-dark); text-align: center;
+    border-right: 3px solid var(--pink-soft); padding: 4px 0;
+  }
+  .appt .title { font-weight: 700; word-break: break-word; }
+  .appt .meta { font-size: 14px; color: var(--muted); }
+  .icon-btn { border: 0; background: transparent; font-size: 18px; padding: 10px; border-radius: 12px; cursor: pointer; }
+  .icon-btn:active { background: var(--pink-softer); }
+
+  /* ---------- Formular ---------- */
+  h2.view-title { font-size: 24px; margin: 18px 4px 4px; color: var(--pink-dark); }
+  label { display: block; font-weight: 700; margin: 16px 0 6px; }
   label:first-child { margin-top: 0; }
-  input, select {
-    width: 100%;
-    font: inherit;
-    font-size: 18px;
-    color: var(--text);
-    background: var(--bg);
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    padding: 13px 14px;
-    min-height: 52px;
-    -webkit-appearance: none;
-    appearance: none;
+  .opt { font-weight: 400; color: var(--muted); }
+  input {
+    width: 100%; font: inherit; font-size: 18px; color: var(--text);
+    background: var(--pink-softer); border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 13px 14px; min-height: 52px; -webkit-appearance: none; appearance: none;
   }
-  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input:focus { outline: none; border-color: var(--pink); background: #fff; }
   input.missing { border-color: var(--warn); background: var(--warn-soft); }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .row > div { min-width: 0; }
   .row input { min-width: 0; }
-  .row label { margin-top: 14px; }
-
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip {
-    flex: 1 1 auto;
-    font: inherit; font-size: 16px;
-    padding: 11px 12px;
-    border-radius: 999px;
-    border: 1.5px solid var(--line);
-    background: var(--bg);
-    color: var(--text);
-    cursor: pointer;
+    flex: 1 1 auto; font: inherit; font-size: 15px; padding: 11px 10px; border-radius: 999px;
+    border: 1.5px solid var(--line); background: #fff; color: var(--text); cursor: pointer;
   }
-  .chip[aria-pressed="true"] {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    color: var(--accent);
-    font-weight: 700;
-  }
+  .chip[aria-pressed="true"] { background: var(--pink); border-color: var(--pink); color: #fff; font-weight: 700; }
 
-  .btn {
-    display: block; width: 100%;
-    font: inherit; font-size: 19px; font-weight: 700;
-    padding: 16px;
-    margin-top: 20px;
-    border: 0; border-radius: 14px;
-    background: var(--accent); color: #fff;
-    cursor: pointer; text-align: center;
-  }
-  .btn:active { transform: scale(0.99); }
-  .btn.secondary {
-    background: transparent; color: var(--accent);
-    border: 1.5px solid var(--accent);
-    font-size: 16px; padding: 12px; margin-top: 10px;
-  }
-  .btn.photo {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    margin: 6px 0 0; background: var(--card); color: var(--accent);
-    border: 2px dashed var(--accent); font-size: 18px;
-  }
-  .btn.photo span { font-size: 26px; }
+  /* ---------- Foto prüfen ---------- */
+  .photo-preview { width: 100%; max-height: 220px; object-fit: contain; border-radius: 16px; background: #fff; box-shadow: var(--shadow); cursor: zoom-in; display: block; margin-top: 14px; }
+  .photo-preview.big { max-height: none; cursor: zoom-out; }
+  .busy { display: flex; align-items: center; gap: 12px; padding: 18px 4px; font-weight: 700; }
+  .spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--pink-soft); border-top-color: var(--pink); animation: spin .9s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .found { background: var(--card); border: 2px solid transparent; border-radius: var(--radius); padding: 16px; margin: 12px 0; box-shadow: var(--shadow); }
+  .found.unsure { border-color: #fcd34d; }
+  .found.off { opacity: .45; }
+  .found-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .found-head .num { font-weight: 800; color: var(--pink-dark); }
+  .toggle { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; font-size: 15px; }
+  .toggle input { width: 24px; height: 24px; min-height: 0; padding: 0; accent-color: var(--pink); -webkit-appearance: checkbox; appearance: auto; }
+  .read-as { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--pink-softer); font-size: 15px; color: var(--muted); }
+  .read-as b { color: var(--text); }
+  .warnbox { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 15px; font-weight: 600; }
+  .hint { font-size: 14px; color: var(--muted); margin: 10px 4px 0; }
+  .badge { font-size: 13px; color: var(--muted); margin: 6px 4px 0; }
 
-  h2 { font-size: 20px; margin: 28px 4px 6px; }
-  .empty { color: var(--muted); text-align: center; padding: 22px 8px; }
-  .day { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 18px 4px 6px; }
-  .appt {
-    display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center;
-    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-    padding: 12px 12px 12px 14px; margin: 8px 0;
-  }
-  .appt .time { font-weight: 800; font-size: 18px; color: var(--accent); }
-  .appt .title { font-weight: 600; word-break: break-word; }
-  .appt .meta { font-size: 14px; color: var(--muted); }
-  .icon-btn {
-    border: 0; background: transparent; color: var(--muted);
-    font-size: 15px; padding: 10px; border-radius: 10px; cursor: pointer;
-  }
-  .icon-btn:active { background: var(--accent-soft); }
-  .actions { display: flex; flex-direction: column; gap: 2px; }
-
+  /* ---------- Hinweis-Toast ---------- */
   .toast {
     position: fixed; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom));
-    max-width: 488px; margin: 0 auto;
-    background: var(--text); color: var(--bg);
-    padding: 14px 16px; border-radius: 14px; font-weight: 600;
+    max-width: 488px; margin: 0 auto; background: var(--pink-dark); color: #fff;
+    padding: 14px 16px; border-radius: 16px; font-weight: 600; z-index: 30;
     opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none;
-    z-index: 20;
   }
   .toast.show { opacity: 1; transform: none; }
-  .hint { font-size: 14px; color: var(--muted); margin: 12px 4px 0; }
-  details { margin-top: 26px; }
-  summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 4px; }
-  details ol, details p { color: var(--muted); font-size: 15px; }
-  details ol { padding-left: 22px; }
-  .or { text-align: center; color: var(--muted); font-size: 14px; margin: 14px 0 0; }
 
-  /* ---- Foto-Prüfung ---- */
-  .photo-preview {
-    width: 100%; max-height: 220px; object-fit: contain;
-    border-radius: 12px; background: var(--bg); border: 1px solid var(--line);
-    cursor: zoom-in; display: block;
+  /* ---------- Erste Anleitung ---------- */
+  .intro {
+    position: fixed; inset: 0; z-index: 40; background: linear-gradient(180deg, #fff 0%, var(--pink-soft) 100%);
+    display: flex; flex-direction: column; padding: calc(28px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
   }
-  .photo-preview.big { max-height: none; cursor: zoom-out; }
-  .busy { display: flex; align-items: center; gap: 12px; padding: 18px 4px; font-weight: 600; }
-  .spinner {
-    width: 26px; height: 26px; border-radius: 50%;
-    border: 3px solid var(--accent-soft); border-top-color: var(--accent);
-    animation: spin 0.9s linear infinite; flex: none;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .found {
-    background: var(--card); border: 1.5px solid var(--line); border-radius: var(--radius);
-    padding: 16px; margin: 12px 0;
-  }
-  .found.unsure { border-color: var(--warn); }
-  .found.off { opacity: 0.45; }
-  .found-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .found-head .num { font-weight: 800; color: var(--accent); }
-  .toggle { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; font-size: 15px; }
-  .toggle input { width: 24px; height: 24px; min-height: 0; padding: 0; accent-color: var(--accent); -webkit-appearance: checkbox; appearance: auto; }
-  .read-as {
-    margin: 12px 0 0; padding: 10px 12px; border-radius: 10px;
-    background: var(--bg); font-size: 15px; color: var(--muted);
-  }
-  .read-as b { color: var(--text); }
-  .warnbox {
-    margin: 10px 0 0; padding: 10px 12px; border-radius: 10px;
-    background: var(--warn-soft); color: var(--warn); font-size: 15px; font-weight: 600;
-  }
-  .badge { font-size: 13px; color: var(--muted); }
+  .intro .slide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; max-width: 420px; margin: 0 auto; }
+  .intro .big { font-size: 84px; line-height: 1; margin-bottom: 18px; }
+  .intro img.logo { width: 120px; height: 120px; border-radius: 32px; box-shadow: var(--shadow); margin-bottom: 22px; }
+  .intro h2 { font-size: 28px; margin: 0 0 10px; color: var(--pink-dark); }
+  .intro p { font-size: 18px; color: var(--text); margin: 0; }
+  .intro .step { display: flex; gap: 12px; align-items: flex-start; text-align: left; background: #fff; border-radius: 16px; padding: 12px 14px; margin: 8px 0; box-shadow: var(--shadow); width: 100%; }
+  .intro .step b { color: var(--pink-dark); }
+  .dots { display: flex; justify-content: center; gap: 8px; margin: 18px 0; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); transition: .2s; }
+  .dots i.on { background: var(--pink); width: 26px; border-radius: 9px; }
+  .intro .btn { max-width: 420px; margin: 0 auto; }
+  .intro .skip { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 18px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; padding: 8px; cursor: pointer; }
+  .footer-links { margin-top: 30px; text-align: center; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Meine Termine</h1>
-    <p>Termin eintragen – das Handy erinnert dich.</p>
+    <img src="icon.svg" alt="">
+    <div>
+      <h1>Jasmin Kalender</h1>
+      <p id="greeting">Hallo Jasmin 🌸</p>
+    </div>
   </header>
 
-  <!-- ================= Startansicht ================= -->
+  <!-- ================= Übersicht ================= -->
   <section id="home">
-    <label class="btn photo" for="cameraInput"><span>📷</span> Termin fotografieren</label>
-    <label class="btn photo" for="photoInput" style="margin-top:10px;font-size:16px;padding:12px"><span style="font-size:20px">🖼️</span> Foto aus der Galerie</label>
+    <div class="card">
+      <div class="cal-head">
+        <button class="nav" id="prevMonth" aria-label="Vorheriger Monat">‹</button>
+        <b id="monthLabel"></b>
+        <button class="nav" id="nextMonth" aria-label="Nächster Monat">›</button>
+      </div>
+      <div class="grid" id="calGrid"></div>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn" id="newBtn">＋ Neuer Termin</button>
+      <label class="btn light" for="cameraInput">📷 Foto</label>
+    </div>
+    <label class="link" for="photoInput">oder Foto aus der Galerie wählen</label>
     <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
     <input id="photoInput" type="file" accept="image/*" hidden>
-    <p class="or">oder von Hand eintragen:</p>
 
+    <div class="list-head">
+      <h2 id="listTitle">Nächste Termine</h2>
+      <button class="link" id="showAll" style="width:auto;margin:0" hidden>Alle zeigen</button>
+    </div>
+    <div id="list"></div>
+
+    <div class="footer-links">
+      <button class="link" id="replayIntro">Anleitung nochmal ansehen</button>
+    </div>
+  </section>
+
+  <!-- ================= Neuer Termin ================= -->
+  <section id="add" hidden>
+    <h2 class="view-title">Neuer Termin</h2>
     <form class="card" id="form" autocomplete="off">
       <label for="title">Was?</label>
-      <input id="title" required placeholder="z. B. Zahnarzt" enterkeyhint="next">
+      <input id="title" required placeholder="z. B. Friseur" enterkeyhint="next">
 
       <div class="row">
         <div>
@@ -219,8 +234,8 @@
         </div>
       </div>
 
-      <label for="place">Wo? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
-      <input id="place" placeholder="z. B. Praxis Dr. Müller">
+      <label for="place">Wo? <span class="opt">(optional)</span></label>
+      <input id="place" placeholder="z. B. Salon Bella">
 
       <label>Erinnerung</label>
       <div class="chips" data-reminder>
@@ -229,34 +244,23 @@
         <button type="button" class="chip" data-min="1440">1 Tag vorher</button>
       </div>
 
-      <button class="btn" type="submit">Termin speichern</button>
+      <button class="btn" type="submit" style="margin-top:22px">Speichern 💗</button>
     </form>
-
-    <p class="hint" id="hint">Nach dem Speichern öffnet sich dein Handy-Kalender. Einfach auf <b>„Hinzufügen“</b> tippen – dann kommt die Erinnerung zuverlässig, auch wenn diese Seite zu ist.</p>
-
-    <h2>Kommende Termine</h2>
-    <div id="list"></div>
-
-    <details id="installTip">
-      <summary>Als App auf den Startbildschirm legen</summary>
-      <ol>
-        <li><b>iPhone (Safari):</b> Teilen-Symbol □↑ antippen → „Zum Home-Bildschirm“.</li>
-        <li><b>Android (Chrome):</b> Menü ⋮ antippen → „Zum Startbildschirm hinzufügen“.</li>
-      </ol>
-    </details>
-
+    <button class="btn ghost" type="button" id="cancelAdd">Abbrechen</button>
+    <p class="hint" id="hint">Nach dem Speichern öffnet sich dein Handy-Kalender. Einfach auf <b>„Hinzufügen“</b> tippen.</p>
   </section>
 
   <!-- ================= Foto prüfen ================= -->
   <section id="review" hidden>
+    <h2 class="view-title">Foto prüfen</h2>
     <img id="preview" class="photo-preview" alt="Dein Foto">
-    <p class="badge" style="margin:6px 4px 0">Tippe aufs Foto zum Vergrößern.</p>
+    <p class="badge">Tippe aufs Foto zum Vergrößern.</p>
 
     <div id="busy" class="busy"><div class="spinner"></div><span id="busyText">Lese Termine aus dem Foto …</span></div>
 
     <div id="results" hidden>
-      <h2 id="resultsTitle" style="margin-top:18px">Gefundene Termine</h2>
-      <p class="hint" style="margin-top:0">Bitte kurz prüfen: Stimmt der <b>Name</b>, das <b>Datum</b> und die <b>Uhrzeit</b>? Du kannst alles antippen und ändern.</p>
+      <h2 id="resultsTitle" style="margin:18px 4px 4px;font-size:20px">Gefundene Termine</h2>
+      <p class="hint" style="margin-top:0">Bitte kurz prüfen: Stimmen <b>Name</b>, <b>Datum</b> und <b>Uhrzeit</b>? Einfach antippen und ändern.</p>
       <div id="foundList"></div>
 
       <div class="card">
@@ -269,17 +273,48 @@
       </div>
 
       <button class="btn" type="button" id="saveFound">Termine eintragen</button>
-      <button class="btn secondary" type="button" id="addManual">+ Termin fehlt – selbst hinzufügen</button>
+      <button class="btn ghost" type="button" id="addManual">＋ Termin fehlt – selbst hinzufügen</button>
     </div>
-    <button class="btn secondary" type="button" id="cancelReview">Abbrechen</button>
+    <button class="btn ghost" type="button" id="cancelReview">Abbrechen</button>
   </section>
 </main>
+
+<!-- ================= Anleitung beim ersten Start ================= -->
+<div class="intro" id="intro" hidden>
+  <button class="skip" id="introSkip">Überspringen</button>
+  <div class="slide" data-slide="0">
+    <img class="logo" src="icon.svg" alt="">
+    <h2>Hallo Jasmin! 🌸</h2>
+    <p>Das ist dein eigener Kalender. Hier trägst du deine Termine ganz einfach ein – und wirst rechtzeitig erinnert.</p>
+  </div>
+  <div class="slide" data-slide="1" hidden>
+    <div class="big">💗</div>
+    <h2>Termin eintragen</h2>
+    <div class="step"><span>1️⃣</span><span>Tippe auf <b>„＋ Neuer Termin“</b>.</span></div>
+    <div class="step"><span>2️⃣</span><span>Schreibe, <b>was</b> es ist, und wähle <b>Datum</b> und <b>Uhrzeit</b>.</span></div>
+    <div class="step"><span>3️⃣</span><span>Tippe auf <b>„Speichern“</b> – fertig!</span></div>
+  </div>
+  <div class="slide" data-slide="2" hidden>
+    <div class="big">📷</div>
+    <h2>Oder einfach fotografieren</h2>
+    <p>Terminzettel vom Arzt oder Friseur? Tippe auf <b>„Foto“</b> und fotografiere ihn. Die App liest die Termine – du prüfst nur noch kurz, ob alles stimmt.</p>
+  </div>
+  <div class="slide" data-slide="3" hidden>
+    <div class="big">🔔</div>
+    <h2>Erinnerung</h2>
+    <p>Du bekommst automatisch eine Nachricht – <b>1 Stunde vorher</b> (oder wie du es einstellst), auch wenn die App geschlossen ist.</p>
+    <p id="notifyNote" style="margin-top:14px;font-size:16px;color:var(--muted)">Gleich fragt dein Handy, ob die App Benachrichtigungen senden darf. Bitte auf <b>„Zulassen“</b> tippen.</p>
+  </div>
+  <div class="dots" id="introDots"><i class="on"></i><i></i><i></i><i></i></div>
+  <button class="btn" id="introNext">Weiter</button>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
   const KEY = 'termine.v1';
+  const KEY_INTRO = 'jasmin.intro.done';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   let reminderMin = 60;
@@ -295,14 +330,13 @@
     memory = list;
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
   }
+  function flag(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+  }
 
   // ---------- Hilfsfunktionen ----------
   const pad = (n) => String(n).padStart(2, '0');
   const isoDate = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  const today = new Date();
-  $('#date').value = isoDate(today);
-  $('#date').min = isoDate(today);
-
   function toStart(dateStr, timeStr) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || '') || !/^\d{1,2}:\d{2}$/.test(timeStr || '')) return NaN;
     const [y, mo, da] = dateStr.split('-').map(Number);
@@ -311,9 +345,43 @@
   }
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const newNid = () => 1 + Math.floor(Math.random() * 2000000000);
-
-  // ---------- Android: Erinnerung als Handy-Benachrichtigung ----------
+  const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const monthFmt = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
+  const remText = (m) => m >= 1440 ? '1 Tag vorher' : m >= 60 ? '1 Std. vorher' : m + ' Min. vorher';
   const remSoon = (m) => m >= 1440 ? 'morgen' : m >= 60 ? 'in 1 Stunde' : 'in ' + m + ' Minuten';
+
+  const h = new Date().getHours();
+  $('#greeting').textContent = (h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend') + ', Jasmin 🌸';
+
+  let tt;
+  function toast(msg, ms) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(tt);
+    tt = setTimeout(() => t.classList.remove('show'), ms || 3500);
+  }
+
+  // ---------- Ansichten ----------
+  const views = { home: $('#home'), add: $('#add'), review: $('#review') };
+  function show(name) {
+    Object.entries(views).forEach(([k, v]) => { v.hidden = k !== name; });
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- Erinnerungs-Auswahl ----------
+  function setReminder(min) {
+    reminderMin = min;
+    $$('[data-reminder] .chip').forEach((c) => c.setAttribute('aria-pressed', Number(c.dataset.min) === min));
+  }
+  $$('[data-reminder]').forEach((g) => g.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (b) setReminder(Number(b.dataset.min));
+  }));
+  setReminder(60);
+
+  // ---------- Android: Erinnerung als Benachrichtigung ----------
   async function ensureNotifyPermission() {
     if (!LN) return false;
     try {
@@ -325,7 +393,7 @@
   async function scheduleReminders(appts) {
     if (!LN) return;
     if (!(await ensureNotifyPermission())) {
-      toast('⚠️ Bitte Benachrichtigungen für „Meine Termine“ erlauben, sonst kommt keine Erinnerung.', 6000);
+      toast('⚠️ Bitte Benachrichtigungen für „Jasmin Kalender“ erlauben, sonst kommt keine Erinnerung.', 6000);
       return;
     }
     const now = Date.now();
@@ -334,14 +402,13 @@
       if (a.start <= now) return;
       let at = a.start - a.reminder * 60000;
       if (at < now + 5000) at = now + 5000;
-      const tf = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(new Date(a.start));
       list.push({
         id: a.nid,
-        title: '🔔 ' + a.title,
-        body: remSoon(a.reminder) + ' um ' + tf + ' Uhr' + (a.place ? ' · ' + a.place : ''),
+        title: '🌸 ' + a.title,
+        body: remSoon(a.reminder) + ' um ' + timeFmt.format(new Date(a.start)) + ' Uhr' + (a.place ? ' · ' + a.place : ''),
         schedule: { at: new Date(at), allowWhileIdle: true },
         smallIcon: 'ic_stat_notify',
-        iconColor: '#c2410c'
+        iconColor: '#e84a8a'
       });
     });
     if (list.length) {
@@ -352,24 +419,8 @@
   function cancelReminder(a) {
     if (LN && a.nid) LN.cancel({ notifications: [{ id: a.nid }] }).catch(() => {});
   }
-  // Auf Android: Erinnerung per Benachrichtigung, sonst Kalenderdatei
-  function deliver(appts) {
-    if (isNative) return scheduleReminders(appts);
-    addToCalendar(appts);
-  }
 
-  // ---------- Erinnerungs-Auswahl (beide Stellen synchron) ----------
-  function setReminder(min) {
-    reminderMin = min;
-    $$('[data-reminder] .chip').forEach((c) => c.setAttribute('aria-pressed', Number(c.dataset.min) === min));
-  }
-  $$('[data-reminder]').forEach((g) => g.addEventListener('click', (e) => {
-    const b = e.target.closest('.chip');
-    if (b) setReminder(Number(b.dataset.min));
-  }));
-  setReminder(60);
-
-  // ---------- Kalenderdatei (.ics) mit Erinnerung ----------
+  // ---------- Im Browser: Kalenderdatei (.ics) mit Erinnerung ----------
   function utcStamp(d) {
     return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' +
       pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + 'Z';
@@ -378,38 +429,24 @@
     return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
   }
   function buildICS(appts) {
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Meine Termine//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Jasmin Kalender//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
     appts.forEach((a) => {
       const start = new Date(a.start);
       const end = new Date(start.getTime() + 60 * 60 * 1000);
-      lines.push(
-        'BEGIN:VEVENT',
-        'UID:' + a.id + '@meine-termine',
-        'DTSTAMP:' + utcStamp(new Date()),
-        'DTSTART:' + utcStamp(start),
-        'DTEND:' + utcStamp(end),
-        'SUMMARY:' + esc(a.title)
-      );
+      lines.push('BEGIN:VEVENT', 'UID:' + a.id + '@jasmin-kalender', 'DTSTAMP:' + utcStamp(new Date()),
+        'DTSTART:' + utcStamp(start), 'DTEND:' + utcStamp(end), 'SUMMARY:' + esc(a.title));
       if (a.place) lines.push('LOCATION:' + esc(a.place));
-      lines.push(
-        'BEGIN:VALARM',
-        'ACTION:DISPLAY',
-        'DESCRIPTION:' + esc('Erinnerung: ' + a.title),
-        'TRIGGER:-PT' + a.reminder + 'M',
-        'END:VALARM',
-        'END:VEVENT'
-      );
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc('Erinnerung: ' + a.title),
+        'TRIGGER:-PT' + a.reminder + 'M', 'END:VALARM', 'END:VEVENT');
     });
     lines.push('END:VCALENDAR');
     return lines.join('\r\n') + '\r\n';
   }
   function addToCalendar(appts) {
     const list = Array.isArray(appts) ? appts : [appts];
-    const ics = buildICS(list);
     const base = list.length === 1 ? list[0].title : list.length + ' Termine';
     const name = (base || 'Termin').replace(/[^\wäöüÄÖÜß -]/g, '').trim() || 'Termin';
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(new Blob([buildICS(list)], { type: 'text/calendar;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = name + '.ics';
@@ -418,12 +455,53 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
+  function deliver(appts) {
+    if (isNative) return scheduleReminders(appts);
+    addToCalendar(appts);
+  }
+
+  // ---------- Monatsübersicht ----------
+  let viewMonth = new Date(); viewMonth.setDate(1);
+  let selectedDay = null; // 'YYYY-MM-DD' oder null = alle kommenden
+
+  function renderCalendar() {
+    $('#monthLabel').textContent = monthFmt.format(viewMonth);
+    const grid = $('#calGrid');
+    grid.innerHTML = '';
+    ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].forEach((w) => {
+      const el = document.createElement('div');
+      el.className = 'wd';
+      el.textContent = w;
+      grid.appendChild(el);
+    });
+    const days = new Set(load().map((a) => isoDate(new Date(a.start))));
+    const first = new Date(viewMonth);
+    const offset = (first.getDay() + 6) % 7;
+    const start = new Date(first); start.setDate(1 - offset);
+    const todayIso = isoDate(new Date());
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      if (i % 7 === 0 && i >= 28 && d.getMonth() !== viewMonth.getMonth()) break;
+      const iso = isoDate(d);
+      const b = document.createElement('button');
+      b.className = 'd' + (d.getMonth() !== viewMonth.getMonth() ? ' other' : '') +
+        (iso === todayIso ? ' today' : '') + (iso === selectedDay ? ' sel' : '');
+      b.textContent = d.getDate();
+      b.setAttribute('aria-label', dayFmt.format(d));
+      if (days.has(iso)) { const dot = document.createElement('span'); dot.className = 'dot'; b.appendChild(dot); }
+      b.onclick = () => {
+        selectedDay = selectedDay === iso ? null : iso;
+        if (d.getMonth() !== viewMonth.getMonth()) { viewMonth = new Date(d.getFullYear(), d.getMonth(), 1); }
+        renderAll();
+      };
+      grid.appendChild(b);
+    }
+  }
+  $('#prevMonth').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); renderCalendar(); };
+  $('#nextMonth').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); renderCalendar(); };
+  $('#showAll').onclick = () => { selectedDay = null; renderAll(); };
 
   // ---------- Terminliste ----------
-  const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
-  const remText = (m) => m >= 1440 ? '1 Tag vorher' : m >= 60 ? '1 Std. vorher' : m + ' Min. vorher';
-
   function dayLabel(d) {
     const t = new Date(); t.setHours(0, 0, 0, 0);
     const x = new Date(d); x.setHours(0, 0, 0, 0);
@@ -433,58 +511,74 @@
     return dayFmt.format(d);
   }
 
-  function render() {
+  function renderList() {
     const now = Date.now() - 2 * 60 * 60 * 1000;
-    const list = load().filter((a) => a.start > now).sort((a, b) => a.start - b.start);
-    save(list);
+    let all = load();
+    // Alte Termine nach 30 Tagen aufräumen
+    const keep = all.filter((a) => a.start > Date.now() - 30 * 86400000);
+    if (keep.length !== all.length) { save(keep); all = keep; }
+    let list;
+    if (selectedDay) {
+      list = all.filter((a) => isoDate(new Date(a.start)) === selectedDay);
+      const [y, m, d] = selectedDay.split('-').map(Number);
+      $('#listTitle').textContent = dayLabel(new Date(y, m - 1, d));
+    } else {
+      list = all.filter((a) => a.start > now);
+      $('#listTitle').textContent = 'Nächste Termine';
+    }
+    $('#showAll').hidden = !selectedDay;
+    list.sort((a, b) => a.start - b.start);
     const el = $('#list');
-    if (!list.length) { el.innerHTML = '<div class="empty">Noch keine Termine. 🌿</div>'; return; }
+    if (!list.length) {
+      el.innerHTML = '<div class="empty"><span>🌷</span>' + (selectedDay ? 'An diesem Tag ist nichts geplant.' : 'Noch keine Termine.<br>Tippe auf „＋ Neuer Termin“.') + '</div>';
+      return;
+    }
     el.innerHTML = '';
     let lastDay = '';
     list.forEach((a) => {
       const d = new Date(a.start);
       const label = dayLabel(d);
-      if (label !== lastDay) {
-        const h = document.createElement('div');
-        h.className = 'day';
-        h.textContent = label;
-        el.appendChild(h);
+      if (!selectedDay && label !== lastDay) {
+        const hd = document.createElement('div');
+        hd.className = 'day';
+        hd.textContent = label;
+        el.appendChild(hd);
         lastDay = label;
       }
       const row = document.createElement('div');
       row.className = 'appt';
-      row.innerHTML =
-        '<div class="time"></div>' +
-        '<div><div class="title"></div><div class="meta"></div></div>' +
-        '<div class="actions">' +
-          '<button class="icon-btn" data-act="cal" aria-label="Erneut in Kalender">📅</button>' +
-          '<button class="icon-btn" data-act="del" aria-label="Löschen">🗑️</button>' +
-        '</div>';
+      row.innerHTML = '<div class="time"></div><div><div class="title"></div><div class="meta"></div></div>' +
+        '<div><button class="icon-btn" data-act="cal" aria-label="In Kalender">📅</button>' +
+        '<button class="icon-btn" data-act="del" aria-label="Löschen">🗑️</button></div>';
       row.querySelector('.time').textContent = timeFmt.format(d);
       row.querySelector('.title').textContent = a.title;
       row.querySelector('.meta').textContent = (a.place ? a.place + ' · ' : '') + '🔔 ' + remText(a.reminder);
       if (isNative) row.querySelector('[data-act="cal"]').remove();
       else row.querySelector('[data-act="cal"]').onclick = () => addToCalendar(a);
       row.querySelector('[data-act="del"]').onclick = () => {
-        if (!confirm(isNative ? '„' + a.title + '“ löschen?' : '„' + a.title + '“ aus der Liste löschen?\n(Im Handy-Kalender bitte separat löschen.)')) return;
+        if (!confirm('„' + a.title + '“ löschen?')) return;
         cancelReminder(a);
         save(load().filter((x) => x.id !== a.id));
-        render();
+        renderAll();
       };
       el.appendChild(row);
     });
   }
 
-  let tt;
-  function toast(msg, ms) {
-    const t = $('#toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(tt);
-    tt = setTimeout(() => t.classList.remove('show'), ms || 3500);
-  }
+  function renderAll() { renderCalendar(); renderList(); }
 
-  // ---------- Von Hand eintragen ----------
+  // ---------- Neuer Termin ----------
+  $('#newBtn').onclick = () => {
+    const base = selectedDay || isoDate(new Date());
+    $('#date').value = base < isoDate(new Date()) ? isoDate(new Date()) : base;
+    $('#date').min = isoDate(new Date());
+    $('#title').value = '';
+    $('#place').value = '';
+    show('add');
+    setTimeout(() => $('#title').focus(), 50);
+  };
+  $('#cancelAdd').onclick = () => show('home');
+
   $('#form').addEventListener('submit', (e) => {
     e.preventDefault();
     const title = $('#title').value.trim();
@@ -493,26 +587,20 @@
     if (start < Date.now()) { toast('Dieser Zeitpunkt liegt in der Vergangenheit.'); return; }
     const appt = { id: newId(), nid: newNid(), title, place: $('#place').value.trim(), start, reminder: reminderMin };
     save(load().concat(appt));
-    render();
     deliver([appt]);
-    toast(isNative ? 'Gespeichert ✓ Du wirst ' + remText(reminderMin) + ' erinnert.' : 'Gespeichert ✓ Jetzt im Kalender „Hinzufügen“ tippen.');
-    $('#title').value = '';
-    $('#place').value = '';
+    selectedDay = null;
+    renderAll();
+    show('home');
+    toast(isNative ? 'Gespeichert 💗 Du wirst ' + remText(reminderMin) + ' erinnert.' : 'Gespeichert 💗 Jetzt im Kalender „Hinzufügen“ tippen.');
   });
 
   // =====================================================================
-  //                         FOTO-ERKENNUNG
+  //                FOTO-ERKENNUNG (kostenlos, nur auf dem Handy)
   // =====================================================================
-  const views = { home: $('#home'), review: $('#review') };
-  function show(name) {
-    Object.entries(views).forEach(([k, v]) => { v.hidden = k !== name; });
-    window.scrollTo(0, 0);
-  }
-
   $('#preview').onclick = () => $('#preview').classList.toggle('big');
+  const resetInputs = () => { $('#photoInput').value = ''; $('#cameraInput').value = ''; };
   $('#cancelReview').onclick = () => { show('home'); resetInputs(); };
 
-  // Foto verkleinern (schneller, günstiger) und als JPEG liefern
   function loadImage(file) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
@@ -544,8 +632,7 @@
       $('#preview').classList.remove('big');
       const dataUrl = toJpeg(img, 1600);
       $('#busyText').textContent = 'Lese das Foto … (beim ersten Mal etwas länger)';
-      const found = await readWithTesseract(dataUrl);
-      showResults(found, 'local');
+      showResults(await readWithTesseract(dataUrl), 'local');
     } catch (err) {
       console.error(err);
       showResults([], 'error', err.message || String(err));
@@ -553,9 +640,7 @@
   }
   $('#photoInput').addEventListener('change', onPhoto);
   $('#cameraInput').addEventListener('change', onPhoto);
-  const resetInputs = () => { $('#photoInput').value = ''; $('#cameraInput').value = ''; };
 
-  // ---------- Texterkennung direkt auf dem Handy (kostenlos, alles lokal) ----------
   let tessPromise;
   function loadTesseract() {
     tessPromise = tessPromise || new Promise((resolve, reject) => {
@@ -623,7 +708,6 @@
       if (!d && !t) continue;
       let title = cleanTitle(line);
       let original = lines[i];
-      // Name steht oft in der Zeile darüber/darunter
       if (title.length < 3) {
         const next = lines[i + 1] && !findDate(lines[i + 1]) && !findTime(lines[i + 1]) ? lines[i + 1] : '';
         const prev = lines[i - 1] && !findDate(lines[i - 1]) && !findTime(lines[i - 1]) ? lines[i - 1] : '';
@@ -633,9 +717,8 @@
       let time = t ? t.hhmm : '';
       if (!t && d) {
         const nt = lines[i + 1] && findTime(lines[i + 1]);
-        if (nt) { time = nt.hhmm; }
+        if (nt) time = nt.hhmm;
       }
-      // Reine Datumszeile ohne Uhrzeit, deren Name in der nächsten Zeile mit Uhrzeit kommt -> überspringen
       if (d && !t && !time && !title) continue;
       if (!curDate) continue;
       const prevOut = out[out.length - 1];
@@ -646,7 +729,6 @@
     return out;
   }
 
-  // ---------- Prüf-Ansicht ----------
   function foundCard(f, idx) {
     const el = document.createElement('div');
     el.className = 'found' + (f.unsure ? ' unsure' : '');
@@ -656,7 +738,7 @@
       '<label>Name des Termins</label><input data-f="title" placeholder="z. B. Zahnarzt">' +
       '<div class="row"><div><label>Datum</label><input type="date" data-f="date"></div>' +
       '<div><label>Uhrzeit</label><input type="time" data-f="time"></div></div>' +
-      '<label>Wo? <span style="font-weight:400;color:var(--muted)">(optional)</span></label><input data-f="place">' +
+      '<label>Wo? <span class="opt">(optional)</span></label><input data-f="place">' +
       '<div class="read-as"></div>';
     el.querySelector('.num').textContent = 'Termin ' + (idx + 1);
     el.querySelector('[data-f="title"]').value = f.title || '';
@@ -670,8 +752,8 @@
     } else ra.remove();
     const warn = [];
     if (f.note) warn.push(f.note);
-    if (!f.time && !/uhrzeit/i.test(f.note || '')) warn.push('Uhrzeit nicht erkannt – bitte eintragen.');
-    if (!f.date && !/datum/i.test(f.note || '')) warn.push('Datum nicht erkannt – bitte eintragen.');
+    if (!f.time) warn.push('Uhrzeit nicht erkannt – bitte eintragen.');
+    if (!f.date) warn.push('Datum nicht erkannt – bitte eintragen.');
     if (f.unsure && !warn.length) warn.push('Bitte prüfen, ob Name und Zeit richtig gelesen wurden.');
     if (warn.length) {
       const w = document.createElement('div');
@@ -699,9 +781,7 @@
       $('#resultsTitle').textContent = 'Keine Termine erkannt';
       const p = document.createElement('p');
       p.className = 'hint';
-      p.textContent = mode === 'local'
-        ? 'Im Foto wurde kein Termin gefunden. Tipp: Gerade, hell und nah fotografieren (Handschrift wird oft nicht erkannt). Du kannst den Termin auch unten selbst hinzufügen – das Foto bleibt oben zum Abschreiben.'
-        : 'Du kannst den Termin unten selbst hinzufügen – das Foto bleibt oben zum Abschreiben.';
+      p.textContent = 'Tipp: Gerade, hell und nah fotografieren (Handschrift wird oft nicht erkannt). Du kannst den Termin auch unten selbst hinzufügen – das Foto bleibt oben zum Abschreiben.';
       list.appendChild(p);
     } else {
       $('#resultsTitle').textContent = found.length === 1 ? '1 Termin gefunden' : found.length + ' Termine gefunden';
@@ -713,7 +793,7 @@
   function updateSaveLabel() {
     const n = $$('#foundList .found').filter((c) => c.querySelector('[data-f="use"]').checked).length;
     $('#saveFound').hidden = n === 0;
-    $('#saveFound').textContent = n === 1 ? '1 Termin eintragen' : n + ' Termine eintragen';
+    $('#saveFound').textContent = n === 1 ? '1 Termin eintragen 💗' : n + ' Termine eintragen 💗';
   }
   $('#foundList').addEventListener('change', updateSaveLabel);
 
@@ -745,20 +825,40 @@
     if (past.length && !confirm(past.length + ' Termin(e) liegen in der Vergangenheit. Trotzdem eintragen?')) return;
     appts.forEach((a) => delete a.past);
     save(load().concat(appts));
-    render();
     deliver(appts);
+    selectedDay = null;
+    renderAll();
     show('home');
     resetInputs();
-    toast((appts.length === 1 ? 'Termin' : appts.length + ' Termine') + ' gespeichert ✓ ' + (isNative ? 'Erinnerung ' + remText(reminderMin) + '.' : 'Jetzt im Kalender „Hinzufügen“ tippen.'), 5000);
+    toast((appts.length === 1 ? 'Termin' : appts.length + ' Termine') + ' gespeichert 💗 ' + (isNative ? 'Erinnerung ' + remText(reminderMin) + '.' : 'Jetzt im Kalender „Hinzufügen“ tippen.'), 5000);
   };
 
-  if (isNative) {
-    $('#hint').innerHTML = 'Die App erinnert dich mit einer <b>Benachrichtigung</b> – auch wenn sie geschlossen ist.';
-    $('#installTip').remove();
-    ensureNotifyPermission();
+  // =====================================================================
+  //                    ANLEITUNG BEIM ERSTEN START
+  // =====================================================================
+  let slide = 0;
+  const SLIDES = 4;
+  function showSlide(n) {
+    slide = n;
+    $$('#intro .slide').forEach((s) => { s.hidden = Number(s.dataset.slide) !== n; });
+    $$('#introDots i').forEach((d, i) => d.classList.toggle('on', i === n));
+    $('#introNext').textContent = n === SLIDES - 1 ? 'Los geht’s 🌸' : 'Weiter';
   }
+  function openIntro() { showSlide(0); $('#intro').hidden = false; }
+  async function closeIntro() {
+    $('#intro').hidden = true;
+    flag(KEY_INTRO, '1');
+    if (isNative) await ensureNotifyPermission();
+  }
+  $('#introNext').onclick = () => { if (slide < SLIDES - 1) showSlide(slide + 1); else closeIntro(); };
+  $('#introSkip').onclick = closeIntro;
+  $('#replayIntro').onclick = openIntro;
+  if (!isNative) $('#notifyNote').innerHTML = 'Im Browser kommt die Erinnerung über deinen Handy-Kalender: nach dem Speichern einfach auf <b>„Hinzufügen“</b> tippen.';
+  if (isNative) $('#hint').innerHTML = 'Du bekommst eine <b>Benachrichtigung</b> – auch wenn die App geschlossen ist.';
 
-  render();
+  renderAll();
+  if (!flag(KEY_INTRO)) openIntro();
+  else if (isNative) ensureNotifyPermission();
 
   if (!isNative && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

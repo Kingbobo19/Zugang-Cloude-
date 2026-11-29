@@ -38,21 +38,21 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk ../MeineTermine.apk
+          cp app/build/outputs/apk/release/app-release.apk ../JasminKalender.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MeineTermine-apk
-          path: MeineTermine.apk
+          name: JasminKalender-apk
+          path: JasminKalender.apk
 
       - name: Als Download veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Meine Termine 1.0.${{ github.run_number }}
+          name: Jasmin Kalender 1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           make_latest: true
-          files: MeineTermine.apk
+          files: JasminKalender.apk
           body: |
-            Auf dem Android-Handy **MeineTermine.apk** antippen → herunterladen → öffnen → „Installieren“.
+            Auf dem Android-Handy **JasminKalender.apk** antippen → herunterladen → öffnen → „Installieren“.
             Beim ersten Mal fragt Android, ob Apps aus dieser Quelle installiert werden dürfen → erlauben.

@@ -1,6 +1,8 @@
-# Meine Termine – Android-App
+# Jasmin Kalender – Android-App
 
-Einfache, kostenlose Kalender-App fürs Android-Handy:
+Einfache, kostenlose Kalender-App fürs Android-Handy – in Pink und Weiß, mit kurzer Anleitung beim ersten Start:
+
+- Monatsübersicht: Tage mit Terminen haben einen Punkt, Tag antippen zeigt dessen Termine
 
 - Termin eintragen (Was, Datum, Uhrzeit, Ort)
 - **Erinnerung als Benachrichtigung** 15 Min., 1 Std. (Standard) oder 1 Tag vorher – auch wenn die App zu ist und nach einem Neustart
@@ -11,7 +13,7 @@ Einfache, kostenlose Kalender-App fürs Android-Handy:
 ## App installieren
 1. Auf dem Handy die Seite **Releases** dieses Repositories öffnen:
    https://github.com/Kingbobo19/Zugang-Cloude-/releases/latest
-2. **MeineTermine.apk** antippen → herunterladen → öffnen → „Installieren“.
+2. **JasminKalender.apk** antippen → herunterladen → öffnen → „Installieren“.
 3. Beim ersten Mal fragt Android, ob Apps aus dieser Quelle installiert werden dürfen → erlauben.
 4. App öffnen → Benachrichtigungen erlauben.
 
